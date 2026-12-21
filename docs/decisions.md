@@ -36,6 +36,7 @@
 | D-T | 2026-10-22 | PR은 `Squash and merge`로 병합한다. `main`에는 PR 하나가 커밋 하나로 남고, 커밋 제목은 PR 제목(`[Type] 한글 설명 (#PR)`)이 된다. D-I를 대체한다. PR 안의 커밋은 리뷰하기 쉽게 계속 목적별로 나눈다. 일괄 서식 변경은 PR 하나로 따로 만들고 병합된 squash 커밋의 해시를 `.git-blame-ignore-revs`에 적는다. 다른 PR 위에 쌓은 PR은 아래 PR이 병합되면 `main` 위로 rebase한다 | 사용자가 #72·#74를 squash로 병합한 뒤 앞으로도 squash를 쓰기로 정했다. `main`의 이력이 PR 단위로 읽힌다. squash 커밋은 PR 브랜치의 커밋을 조상으로 갖지 않아서 쌓은 PR과 서식 커밋의 처리 방식을 함께 바꾼다(#75) |
 | D-U | 2026-10-22 | Spring Boot를 3.5.10에서 4.1로 올린다. 3.5.16 패치 단계는 건너뛴다. Boot 4.1이 관리하는 라이브러리에 공개 취약점이 남으면 같은 minor 안의 패치 버전으로만 덮어쓰고, 다음 Boot 패치가 따라잡으면 덮어쓰기를 지운다 | 3.5의 OSS 지원이 2026-06-30에 끝났다. 3.5.16과 Tomcat·Netty·Jackson 덮어쓰기로도 Spring Framework 6.2의 critical 3건이 남고, 이 3건은 7.x에서만 고쳐진다. 4.0은 OSS 지원이 2026-12-31에 끝난다. 사용자가 회귀 테스트가 적다는 위험을 알고 4.1 전환을 골랐다(OPS-08, SEC-15, #77) |
 | D-V | 2026-10-22 | toxic-filter는 기존 저장소 [HongikBookStore/toxic-filter](https://github.com/HongikBookStore/toxic-filter)를 그대로 옮기지 않는다. 이 리팩토링의 목적에 맞게 개편해서 이 저장소의 `toxic-filter/`로 들여온다. 기존 코드·모델을 일부 재사용할지 처음부터 새로 만들지는 개편 작업(MOD-06)에서 정한다. 들여오기 전까지는 기존 저장소의 서비스를 쓴다. D-F의 toxic-filter 부분을 구체화한다 | 사용자가 정했다. 이 프로젝트는 과거 코드의 결함을 리팩토링으로 고치는 포트폴리오다(D-06). 기존 서비스에는 MOD-03 ~ MOD-05의 결함(검사 누락, 응답 계약, 모델 아티팩트 없음)이 있다(#79) |
+| D-07 | 2026-12-21 | `PUT /api/users/{userId}`와 `DELETE /api/users/{userId}`, 그리고 호출처가 없는 `UserService.deleteUser`를 제거한다. `GET /api/users/{userId}`는 공개 프로필용 DTO로 분리해 `email`·`univEmail`을 제외한다 | 본인 수정(`PATCH /api/my/profile`)과 탈퇴(`POST /api/my/deactivate`)가 이미 따로 있고, 프론트엔드에 두 API의 호출처가 없다. `deleteUser`는 외래키 참조를 고려하지 않는 하드 삭제이며 관리자 UI도 없어 쓰지 않는 공격 표면을 없앤다(SEC-01, #89) |
 
 ## 확인이 필요한 제안
 
@@ -51,4 +52,3 @@ FE-11의 제안 3건은 FE-11이 끝나(#69) 지웠다. 내용은 이 문서의 
 | D-03 | 인증 토큰을 어디에 저장하는가? | HttpOnly 쿠키(같은 사이트 구성과 CSRF 대책 필요) / localStorage 유지(access 토큰 수명 단축과 refresh 회전 필요) | SEC-06, SEC-07 |
 | D-04 | 유해 표현 검사를 할 수 없을 때 게시를 허용하는가? | 필드별로 정한다. 예: BLOCK 필드(채팅·장소 리뷰)는 거부, WARN 필드(판매글 본문)는 허용 | MOD-02 |
 | D-05 | toxic-filter 모델을 유지·재학습·교체할 것인가? | 평가 결과를 본 뒤 정한다. 평가에 필요한 아티팩트는 [Claude 검토 6절](reviews/2026-10-03-claude-review.md#6-toxic-filter-모델-판단-전에-확보할-것) 참고 | MOD-05 |
-| D-07 | `/api/users/{userId}`의 수정(PUT)·삭제(DELETE) API를 어떻게 할 것인가? 본인 수정은 이미 `PATCH /api/my/profile`, 탈퇴는 `POST /api/my/deactivate`가 있다 | 관리자 전용으로 제한 / 제거 | SEC-01 (조회 응답에서 email·univEmail을 빼는 작업은 이 결정과 무관하게 진행한다. `UserProfile.jsx`가 이 조회 API를 공개 프로필로 쓴다) |
