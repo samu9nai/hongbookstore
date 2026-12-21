@@ -4,10 +4,8 @@ import com.hongik.books.auth.jwt.JwtTokenProvider;
 import com.hongik.books.common.dto.ApiResponse;
 import com.hongik.books.domain.user.domain.User;
 import com.hongik.books.domain.user.dto.LoginResponseDTO;
-import com.hongik.books.domain.user.dto.UserResponseDTO;
-import com.hongik.books.domain.user.dto.UserRequestDTO;
+import com.hongik.books.domain.user.dto.PublicUserResponseDTO;
 import com.hongik.books.domain.user.service.UserService;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 /**
  * 일반 사용자 및 인증 관련 공용 기능을 담당하는 컨트롤러
- * (회원가입, 로그인, 이메일 인증 확인 등)
+ * (공개 프로필 조회, 이메일 인증 확인 등)
  */
 @RestController
 @RequestMapping("/api/users")
@@ -26,55 +24,12 @@ public class UserController {
     private final UserService userService;
     private final JwtTokenProvider jwtTokenProvider;
 
-    // TODO: 여기에 회원가입, 아이디/이메일 중복 체크 등 인증이 필요 없는 공용 API들이 위치
-
     /**
-     * 특정 사용자 정보를 조회하는 API (주로 관리자용 또는 공개 프로필용)
+     * 특정 사용자의 공개 프로필 정보를 조회하는 API
      */
     @GetMapping("/{userId}")
-    public ResponseEntity<ApiResponse<UserResponseDTO>> getUser(@PathVariable Long userId) {
-        ApiResponse<UserResponseDTO> response = userService.getUserById(userId);
-        if (response.success()) {
-            return ResponseEntity.ok().body(response);
-        } else {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
-        }
-    }
-
-    /**
-     * 특정 사용자 정보를 수정하는 API (주로 관리자용)
-     */
-    @PutMapping("/{userId}")
-    public ResponseEntity<ApiResponse<UserResponseDTO>> updateUser(
-            @PathVariable Long userId,
-            @Valid @RequestBody UserRequestDTO request) {
-        try {
-            ApiResponse<UserResponseDTO> response = userService.updateUser(userId, request);
-            return ResponseEntity.ok().body(response);
-        } catch (IllegalStateException e) {
-            ApiResponse<UserResponseDTO> errorResponse = new ApiResponse<>(
-                    false,
-                    e.getMessage(),
-                    null
-            );
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
-        } catch (Exception e) {
-            ApiResponse<UserResponseDTO> errorResponse = new ApiResponse<>(
-                    false,
-                    "회원 정보 수정 중 오류가 발생했습니다.",
-                    null
-            );
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
-        }
-    }
-
-    /**
-     * 특정 사용자를 삭제하는 API (주로 관리자용)
-     */
-    @DeleteMapping("/{userId}")
-    public ResponseEntity<ApiResponse<String>> deleteUser(@PathVariable Long userId) {
-        ApiResponse<String> response = userService.deleteUser(userId);
-
+    public ResponseEntity<ApiResponse<PublicUserResponseDTO>> getUser(@PathVariable Long userId) {
+        ApiResponse<PublicUserResponseDTO> response = userService.getPublicUserById(userId);
         if (response.success()) {
             return ResponseEntity.ok().body(response);
         } else {

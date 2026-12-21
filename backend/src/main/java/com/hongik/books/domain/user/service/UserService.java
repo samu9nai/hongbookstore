@@ -3,6 +3,7 @@ package com.hongik.books.domain.user.service;
 import com.hongik.books.common.util.ImageStorage;
 import com.hongik.books.domain.user.domain.User;
 import com.hongik.books.common.dto.ApiResponse;
+import com.hongik.books.domain.user.dto.PublicUserResponseDTO;
 import com.hongik.books.domain.user.dto.StudentVerificationRequestDTO;
 import com.hongik.books.domain.user.dto.UserResponseDTO;
 import com.hongik.books.domain.user.dto.UserRequestDTO;
@@ -65,7 +66,22 @@ public class UserService {
         return new ApiResponse<>(true, "사용자 정보가 성공적으로 수정되었습니다.", userResponse);
     }
 
-    // 회원 정보 조회
+    // 공개 프로필용 회원 정보 조회 (이메일·학교 이메일 제외)
+    @Transactional(readOnly = true)
+    public ApiResponse<PublicUserResponseDTO> getPublicUserById(Long userId) {
+        return userRepository.findById(userId)
+                .map(user -> {
+                    PublicUserResponseDTO userResponse = new PublicUserResponseDTO(
+                            user.getId(),
+                            user.getUsername(),
+                            user.isStudentVerified(),
+                            user.getProfileImagePath());
+                    return new ApiResponse<>(true, "사용자 조회 성공", userResponse);
+                })
+                .orElse(new ApiResponse<>(false, "사용자를 찾을 수 없습니다.", null));
+    }
+
+    // 본인 회원 정보 조회
     @Transactional(readOnly = true)
     public ApiResponse<UserResponseDTO> getUserById(Long userId) {
         return userRepository.findById(userId)
@@ -80,20 +96,6 @@ public class UserService {
                     return new ApiResponse<>(true, "사용자 조회 성공", userResponse);
                 })
                 .orElse(new ApiResponse<>(false, "사용자를 찾을 수 없습니다.", null));
-    }
-
-    // 회원 삭제
-    public ApiResponse<String> deleteUser(Long userId) {
-        try {
-            if (userRepository.existsById(userId)) {
-                userRepository.deleteById(userId);
-                return new ApiResponse<>(true, "사용자가 성공적으로 삭제되었습니다.", null);
-            } else {
-                return new ApiResponse<>(false, "사용자를 찾을 수 없습니다.", null);
-            }
-        } catch (Exception e) {
-            return new ApiResponse<>(false, "사용자 삭제 중 오류가 발생했습니다: " + e.getMessage(), null);
-        }
     }
 
     /**
