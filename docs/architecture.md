@@ -72,7 +72,7 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 
 권한은 `USER`(가입) → `STUDENT`(홍익대 메일 인증 완료) → `ADMIN` 순이다. 글쓰기 대부분은 `STUDENT` 이상이 필요하다.
 
-알려진 결함: SEC-01, SEC-05, SEC-06, SEC-07, SEC-08.
+알려진 결함: SEC-05, SEC-06, SEC-07, SEC-08.
 
 ### 채팅과 거래 예약
 

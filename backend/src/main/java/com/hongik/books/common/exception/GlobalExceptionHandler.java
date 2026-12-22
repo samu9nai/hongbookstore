@@ -2,10 +2,12 @@ package com.hongik.books.common.exception;
 
 import com.hongik.books.common.dto.ApiResponse;
 import com.hongik.books.common.dto.ModerationErrorDTO;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -35,6 +37,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({MultipartException.class, MissingServletRequestPartException.class})
     public ResponseEntity<ApiResponse<Void>> handleMultipart(MultipartException ex) {
         return build(HttpStatus.BAD_REQUEST, "잘못된 업로드 형식입니다. multipart/form-data로 'request' JSON과 'images' 파일을 함께 보내주세요.");
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
+        var builder = ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED);
+        var supported = ex.getSupportedHttpMethods();
+        if (supported != null && !supported.isEmpty()) {
+            builder = builder.allow(supported.toArray(HttpMethod[]::new));
+        }
+        return builder.body(new ApiResponse<>(false, "지원하지 않는 HTTP 메서드입니다.", null));
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
