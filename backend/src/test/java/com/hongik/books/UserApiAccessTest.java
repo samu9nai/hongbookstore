@@ -127,6 +127,7 @@ class UserApiAccessTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"username\":\"hacked\"}"))
                     .andExpect(status().isMethodNotAllowed())
+                    .andExpect(header().string("Allow", "GET"))
                     .andExpect(jsonPath("$.success").value(false));
         }
 
@@ -139,6 +140,7 @@ class UserApiAccessTest {
             mvc.perform(delete("/api/users/" + target.getId())
                             .header("Authorization", bearer(caller)))
                     .andExpect(status().isMethodNotAllowed())
+                    .andExpect(header().string("Allow", "GET"))
                     .andExpect(jsonPath("$.success").value(false));
         }
 
