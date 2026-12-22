@@ -40,7 +40,7 @@ public class SecurityConfig {
     private final HttpCookieOAuth2AuthorizationRequestRepository authorizationRequestRepository;
 
     @Value("${app.cors.allowed-origins:http://localhost:5173}")
-    private String allowedOriginsCsv;
+    private List<String> allowedOrigins;
 
     @Bean // 필터 체인 구성
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -136,13 +136,7 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration cfg = new CorsConfiguration();
 
-        // 로컬/프리뷰/배포 전부 커버
-        cfg.setAllowedOriginPatterns(List.of(
-                "http://localhost:*",
-                "http://127.0.0.1:*",
-                "https://hong-book-store.vercel.app",
-                "https://*.vercel.app"
-        ));
+        cfg.setAllowedOrigins(allowedOrigins);
 
         // 메서드/헤더 전부 허용 (+ preflight)
         cfg.setAllowedMethods(List.of("GET","POST","PUT","DELETE","PATCH","OPTIONS"));
