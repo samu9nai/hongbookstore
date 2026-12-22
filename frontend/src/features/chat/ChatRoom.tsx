@@ -1871,7 +1871,6 @@ const ChatRoom = () => {
 
   const width = useWindowWidth()
   const [receiverId, setReceiverId] = useState<number | null>(null)
-  const [senderId, setSenderId] = useState<number | null>(null)
   const [salePostId, setSalePostId] = useState<number | null>(null)
 
   const [postStatus, setPostStatus] = useState<string | null>(null)
@@ -1990,17 +1989,13 @@ const ChatRoom = () => {
         const myIdLocal = userJson ? JSON.parse(userJson).id : null
         if (!myUsername || !myIdLocal) return
 
-        let sender = null,
-          receiver = null
+        let receiver = null
         if (myIdLocal === room.buyerId) {
-          sender = room.buyerId
           receiver = room.sellerId
         } else if (myIdLocal === room.sellerId) {
-          sender = room.sellerId
           receiver = room.buyerId
         } else return
 
-        setSenderId(sender)
         setReceiverId(receiver)
         setSalePostId(room.salePostId)
         setBuyerId(room.buyerId)
@@ -2106,14 +2101,15 @@ const ChatRoom = () => {
 
   /* -------------------------------- STOMP -------------------------------- */
   useEffect(() => {
-    if (!roomId) return
+    const token = localStorage.getItem('accessToken')
+    if (!roomId || !token) return
     if (stompClient.current?.connected) return
 
     const ws = new WebSocket(WS_ENDPOINT)
     const stomp = Stomp.over(ws)
     stomp.debug = () => {}
 
-    stomp.connect({}, () => {
+    stomp.connect({ Authorization: `Bearer ${token}` }, () => {
       stomp.subscribe(`/sub/chat/room/${roomId}`, message => {
         const newMessage = JSON.parse(message.body)
         setMessages(prev => [...prev, newMessage])
@@ -2315,11 +2311,7 @@ const ChatRoom = () => {
 
     const msgPayload = {
       roomId,
-      salePostId,
-      senderId,
-      receiverId,
-      message: trimmed,
-      sentAt: new Date().toISOString()
+      message: trimmed
     }
 
     client.send('/pub/chat.sendMessage', {}, JSON.stringify(msgPayload))
