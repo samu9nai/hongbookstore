@@ -77,12 +77,12 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 ### 채팅과 거래 예약
 
 1. 구매자가 판매글에서 채팅방을 만든다 (`POST /api/chat/rooms`).
-2. 프론트는 `/ws-stomp/websocket`에 STOMP로 연결하고 `/sub/chat/room/{roomId}`를 구독한다.
-3. 메시지는 `/pub/chat.sendMessage`로 보낸다. 서버는 유해 표현을 검사하고 저장한 뒤 방 구독자에게 전달하고, 수신자에게 SSE 알림을 보낸다.
+2. 프론트는 `/ws-stomp/websocket`에 STOMP로 연결하고 `/sub/chat/room/{roomId}`를 구독한다. 연결할 때 `Authorization: Bearer` 헤더를 보낸다. `StompAuthInterceptor`가 연결의 토큰과 구독하는 방의 참가자인지를 검사하고, 허용한 주소 말고는 거절한다.
+3. 메시지는 `/pub/chat.sendMessage`로 방 번호와 내용만 보낸다. 서버는 발신자를 인증 주체로, 수신자와 판매글을 채팅방 정보로 정한다. 이어서 유해 표현을 검사하고 저장한 뒤 방 구독자에게 전달하고, 수신자에게 SSE 알림을 보낸다.
 4. 예약은 REST(`/api/chat/rooms/{roomId}/reservation`)로 요청 → 수락 → 완료 또는 취소한다.
 5. 판매글 상태(`for_sale`, `reserved`, `sold_out`)는 **프론트가 예약 API 다음에 따로 호출해서** 바꾼다.
 
-알려진 결함: SEC-04, TXN-01, TXN-02, TXN-03, TXN-04.
+알려진 결함: TXN-01, TXN-02, TXN-03, TXN-04.
 
 ### 유해 표현 검사
 
