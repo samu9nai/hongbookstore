@@ -86,6 +86,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | FE-28 | P3 | 대기 | 채팅 목록에 상대방 이름이 보이지 않고 아바타가 `?`로 나온다. `normalizeRoom`은 `buyerName`·`buyer.username` 등을 찾지만 백엔드 `ChatRoomResponse`는 `buyerNickname`·`sellerNickname`을 보낸다. 마지막 메시지·안 읽은 수도 백엔드가 보내지 않아 비어 있다 | `frontend/src/features/chat/ChatList.tsx:574`, `domain/chat/dto/ChatRoomResponse.java` | #66 (소스 확인) |
 | FE-29 | P3 | 대기 | 채팅방 헤더의 상대 이름이 항상 `학생`이고, 책 제목 자리에 첫 메시지 문장이 보인다. 헤더는 서버가 보내지 않는 `messages[0].sender`로 `김학생`/`학생`을 고르고, 첫 메시지를 ` - `로 잘라 책 제목으로 쓴다. 가짜 응답을 넣은 브라우저에서 확인했다 | `frontend/src/features/chat/ChatRoom.tsx:2868` | #66 (실행 확인) |
 | FE-30 | P3 | 대기 | 번역 키 비교 스크립트 `check_keys.js`가 실행되지 않는다. `frontend/package.json`이 `"type": "module"`인데 스크립트는 `require`를 써서 `node check_keys.js`가 `ReferenceError: require is not defined in ES module scope`로 끝난다. 앱이 가져오지 않는 Node 스크립트라 TS 전환과 `allowJs` 해제(#68)에서 빠졌다. 고칠지(ESM·TS로 바꾸고 `src` 밖으로 옮기기) 지울지 정해야 한다 | `frontend/src/app/locales/check_keys.js` | #68 (실행 확인) |
+| FE-31 | P3 | 대기 | 채팅방이 없을 때 채팅 목록에 번역 문구 대신 키 이름 `chat.noChatRooms`·`chat.noChatRoomsDesc`가 보인다. 네 언어의 번역 파일에는 두 키가 `chat`이 아니라 `mypage` 아래에 있다 | `frontend/src/features/chat/ChatList.tsx:1067`, `frontend/src/app/locales/ko/translation.json:1173` | #91 (실행 확인) |
 
 ### FE-13 상세
 
@@ -146,6 +147,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | SEC-14 | #27 | 전이 의존성의 공개 취약점 26건을 lockfile 갱신만으로 고쳤다. `pnpm audit` 0건 | `pnpm audit` (#24) |
 | SEC-15 | #78 | 백엔드 런타임 의존성의 공개 취약점. 집계 기준은 Gradle `runtimeClasspath`에서 고른 아티팩트의 고유 모듈(BOM 제외)이고, 측정 스크립트는 PR #72 리뷰에 있다. Boot 3.5.10의 모듈 129개, 고유 권고 113건(critical 11)이 Boot 4.1.1과 같은 minor 패치 덮어쓰기 뒤 0건이 됐다(D-R, D-U) | [PR #72 리뷰](reviews/2026-10-22-codex-pr72.md#로컬-자동-검사), OSV querybatch (#71, #77) |
 | SEC-16 | #74 | Node.js 24.21.0이 2026-10-21 보안 릴리스의 CVE 8건에 해당해 26.12.1로 올렸다(D-S) | nodejs.org 보안 릴리스 공지 (#73) |
+| SEC-19 | #92 | 전이 의존성(`react-router`, `follow-redirects`, `undici`, `parse5`)의 공개 취약점 12건을 lockfile 갱신만으로 고쳤다. `pnpm audit` 0건 | `pnpm audit` (#91) |
 | FE-01 | #37 | 닫힌 장소 상세 모달을 다시 열면 나던 "Rendered more hooks" 오류를 고치고 재현 테스트를 더했다 | H-05 |
 | FE-04 | #23 | 쓰지 않는 의존성 6개(`next-auth` 등)를 지웠다 | C, H-05 |
 | FE-07 | #33 | CRA 잔재 파일과 `web-vitals` 의존성을 지웠다 | C, H-07 |
