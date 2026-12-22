@@ -20,14 +20,12 @@
 
 ## 다음 작업 순서 (제안)
 
-1. **SEC-05**: OAuth 쿠키의 Java 역직렬화를 없앤다.
-2. **SEC-06, SEC-07**: 토큰 구조를 다시 설계한다. D-03 결정이 필요하다.
+1. **SEC-06, SEC-07**: 토큰 구조를 다시 설계한다. D-03 결정이 필요하다.
 
 ## 보안 (SEC)
 
 | ID | 우선 | 상태 | 문제 | 위치 | 출처 |
 |---|---|---|---|---|---|
-| SEC-05 | P1 | 대기 | OAuth 인가 요청 쿠키를 Java 역직렬화한다 | `security/oauth/util/CookieUtils.java:52` | C-5 |
 | SEC-06 | P1 | 대기 | 로그인 성공 시 access·refresh 토큰을 URL 쿼리로 전달하고 프론트가 localStorage에 저장한다 | `security/oauth/handler/OAuth2LoginSuccessHandler.java:52` | C-6, H-02 |
 | SEC-07 | P1 | 대기 | access·refresh 토큰의 형식이 같아 refresh 토큰으로 일반 API를 호출할 수 있다. 재발급 API가 없다 | `auth/jwt/JwtTokenProvider.java:48` | C-7, H-02 |
 | SEC-08 | P1 | 대기 | 소셜 계정을 이메일만으로 합친다. provider·providerId를 저장하지 않고, Kakao의 이메일 인증 여부를 확인하지 않는다 | `security/oauth/CustomOAuth2UserService.java:66` | C-9 |
@@ -113,7 +111,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 |---|---|---|---|---|---|
 | BE-01 | P1 | 대기 | 닉네임 컬럼은 25자인데 가입 로직은 최대 50자로 만든다. 이메일 앞부분이 25자를 넘으면 가입이 실패한다 | `domain/user/domain/User.java:20`, `security/oauth/CustomOAuth2UserService.java:109` | C |
 | BE-02 | P3 | 대기 | README는 JWT 비밀값을 base64라고 설명하지만 코드는 문자열의 UTF-8 바이트를 그대로 쓴다 | `auth/jwt/JwtTokenProvider.java:34`, `README.md` | C |
-| BE-03 | P1 | 대기 | 백엔드 테스트는 `contextLoads`, API 응답 모양 회귀 테스트 6개(`ApiContractTest`, #78), 구해요 글·댓글 소유자 검사 7개(`WantedOwnershipTest`, #82), 채팅 REST 참가자 검사 5개(`ChatRoomAccessTest`, #84), 회원 API 접근·공개 필드 검사 6개(`UserApiAccessTest`, #90), 알림 구독 인증 검사 8개(`NotificationStreamAuthTest`, #100), 실시간 채팅 인증·참가자 검사 18개(`ChatStompAccessTest`, #102), 허용 출처 검사 6개(`AllowedOriginsTest`, #106)다. 서비스 로직 테스트와 다른 도메인의 권한 검사 테스트는 부족하다. #78 리뷰가 제안한 보완: 응답 `Content-Type` 검사, 실제 알림 SSE 페이로드 검사 | `backend/src/test` | C, H-07, [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md), [PR #84 리뷰](reviews/2026-10-29-codex-pr84.md) |
+| BE-03 | P1 | 대기 | 백엔드 테스트는 `contextLoads`, API 응답 모양 회귀 테스트 6개(`ApiContractTest`, #78), 구해요 글·댓글 소유자 검사 7개(`WantedOwnershipTest`, #82), 채팅 REST 참가자 검사 5개(`ChatRoomAccessTest`, #84), 회원 API 접근·공개 필드 검사 6개(`UserApiAccessTest`, #90), 알림 구독 인증 검사 8개(`NotificationStreamAuthTest`, #100), 실시간 채팅 인증·참가자 검사 18개(`ChatStompAccessTest`, #102), 소셜 로그인 쿠키 검사 8개(`OAuth2LoginCookieTest`, #105), 허용 출처 검사 6개(`AllowedOriginsTest`, #106)다. 서비스 로직 테스트와 다른 도메인의 권한 검사 테스트는 부족하다. #78 리뷰가 제안한 보완: 응답 `Content-Type` 검사, 실제 알림 SSE 페이로드 검사 | `backend/src/test` | C, H-07, [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md), [PR #84 리뷰](reviews/2026-10-29-codex-pr84.md) |
 | BE-04 | P3 | 대기 | 삭제한 로컬 이미지 URL을 다시 조회하면 404 대신 500을 반환한다. 포괄 예외 처리기가 `NoResourceFoundException`을 서버 오류로 바꾼다. PR #72의 기준 `11c8b6e`와 head `413fdee`에서 같은 MockMvc 검사로 재현했으며 #72의 회귀는 아니다 | `common/exception/GlobalExceptionHandler.java:115` | [PR #72 리뷰](reviews/2026-10-22-codex-pr72.md) (실행 확인) |
 | BE-06 | P3 | 대기 | 예약 API가 권한 검사 실패를 403이 아니라 400으로 돌려준다. 참가자 검사(`ensureParticipant`)와 역할 검사(구매자만 요청, 판매자만 수락)가 `IllegalArgumentException`을 일으키고, `GlobalExceptionHandler`가 이를 400으로 바꾼다. 클라이언트가 권한 거절과 잘못된 입력을 구분할 수 없다. `SecurityException`으로 바꾸면 응답 문구가 "권한이 없습니다." 하나로 바뀌므로, 화면이 서버 문구를 그대로 보여 주는지 함께 확인해야 한다 | `domain/chat/service/ChatReservationService.java:52`, `:92`, `:183`, `common/exception/GlobalExceptionHandler.java:50` | #83 (소스 확인) |
 | BE-07 | P3 | 대기 | 구해요 답글 작성이 부모 댓글이 같은 글에 속하는지, 글이 있는지 확인하지 않는다. 원댓글 작성도 글이 있는지 확인하지 않는다 | `domain/comment/service/WantedCommentService.java:93`, `:145` | [PR #82 리뷰](reviews/2026-10-29-claude-pr82.md) (소스 확인) |
@@ -144,6 +142,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | SEC-02 | #82 | 구해요 글·댓글 API가 작성자를 요청 헤더 대신 `@AuthenticationPrincipal LoginUserDTO`로 정한다. 다른 사용자의 수정·삭제는 403이다 | C-2, `WantedOwnershipTest` (#81) |
 | SEC-03 | #100 | 알림 구독(SSE)이 `JwtAuthFilter`의 서명·만료·로그아웃·탈퇴 검사를 거친다. 인증하지 못하면 401이고 구독을 등록하지 않는다 | C-3, `NotificationStreamAuthTest` (#99) |
 | SEC-04 | #84, #102 | 채팅 REST API(#84)와 STOMP(#102)가 방 참가자를 확인한다. STOMP는 연결할 때 JWT를 검사하고, 발신자·수신자·판매글을 서버가 정한다. 허용한 주소만 구독·전송할 수 있다 | C-4, H-01, `ChatRoomAccessTest`, `ChatStompAccessTest` (#101) |
+| SEC-05 | #105 | OAuth 인가 요청 쿠키를 Java 역직렬화하지 않고 정해진 필드의 JSON으로 읽는다. 읽을 수 없는 쿠키는 로그인 실패로 처리한다 | C-5, `OAuth2LoginCookieTest` (#103) |
 | SEC-09 | #106 | CORS와 WebSocket이 `ALLOWED_ORIGINS`에 적은 출처만 허용한다. `https://*.vercel.app` 고정값을 지웠다 | C-8, `AllowedOriginsTest` (#104) |
 | SEC-13 | #25 | 프론트 직접 의존성의 공개 취약점 49건을 패키지 제거(#23)와 Renovate 보안 PR로 고쳤다 | Renovate OSV 조회(#15) |
 | SEC-14 | #27 | 전이 의존성의 공개 취약점 26건을 lockfile 갱신만으로 고쳤다. `pnpm audit` 0건 | `pnpm audit` (#24) |
