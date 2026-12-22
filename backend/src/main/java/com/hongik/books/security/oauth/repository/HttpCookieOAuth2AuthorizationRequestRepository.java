@@ -7,7 +7,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.client.web.AuthorizationRequestRepository;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
+import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -87,7 +89,8 @@ public class HttpCookieOAuth2AuthorizationRequestRepository implements Authoriza
     private OAuth2AuthorizationRequest decode(String value) {
         try {
             StoredRequest stored = jsonMapper.readValue(Base64.getUrlDecoder().decode(value), StoredRequest.class);
-            if (stored == null || stored.attributes() == null) {
+            if (stored == null || stored.attributes() == null
+                    || !StringUtils.hasText(stored.attributes().get(OAuth2ParameterNames.REGISTRATION_ID))) {
                 return null;
             }
             return OAuth2AuthorizationRequest.authorizationCode()

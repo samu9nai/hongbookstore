@@ -94,9 +94,10 @@ class OAuth2LoginCookieTest {
         assertThat(Probe.deserialized).isFalse();
     }
 
-    // 차례로 Base64가 아닌 값, JSON이 아닌 값, "null", "{}"
+    // 차례로 Base64가 아닌 값, JSON이 아닌 값, "null", "{}", registration_id가 없는 JSON
     @ParameterizedTest
-    @ValueSource(strings = {"!!!", "bm90LWpzb24", "bnVsbA", "e30"})
+    @ValueSource(strings = {"!!!", "bm90LWpzb24", "bnVsbA", "e30",
+            "eyJhdXRob3JpemF0aW9uVXJpIjoiaHR0cHM6Ly9hIiwiY2xpZW50SWQiOiJjIiwiYXR0cmlidXRlcyI6e319"})
     void 읽을_수_없는_쿠키로는_로그인에_실패한다(String value) throws Exception {
         mvc.perform(get(CALLBACK).param("code", "code").param("state", "state").cookie(new Cookie(COOKIE, value)))
                 .andExpect(status().isFound())
