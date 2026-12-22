@@ -20,14 +20,13 @@
 
 ## 다음 작업 순서 (제안)
 
-1. **SEC-04의 STOMP 부분, SEC-05, SEC-09**: 실시간 채널 인증과 남은 인증 경로를 막는다.
+1. **SEC-05, SEC-09**: 남은 인증 경로를 막는다.
 2. **SEC-06, SEC-07**: 토큰 구조를 다시 설계한다. D-03 결정이 필요하다.
 
 ## 보안 (SEC)
 
 | ID | 우선 | 상태 | 문제 | 위치 | 출처 |
 |---|---|---|---|---|---|
-| SEC-04 | P0 | 대기 | STOMP 연결에 인증이 없고, SEND·SUBSCRIBE에 방 참가자 검사가 없다. 발신자 ID를 요청 값에서 읽는다. REST 부분(메시지 이력·방 조회의 참가자 검사, 방 생성의 `buyerId`)은 #84에서 고쳤다 | `config/WebSocketConfig.java:14`, `domain/chat/controller/ChatMessageController.java:92` | C-4, H-01, #84 |
 | SEC-05 | P1 | 대기 | OAuth 인가 요청 쿠키를 Java 역직렬화한다 | `security/oauth/util/CookieUtils.java:52` | C-5 |
 | SEC-06 | P1 | 대기 | 로그인 성공 시 access·refresh 토큰을 URL 쿼리로 전달하고 프론트가 localStorage에 저장한다 | `security/oauth/handler/OAuth2LoginSuccessHandler.java:52` | C-6, H-02 |
 | SEC-07 | P1 | 대기 | access·refresh 토큰의 형식이 같아 refresh 토큰으로 일반 API를 호출할 수 있다. 재발급 API가 없다 | `auth/jwt/JwtTokenProvider.java:48` | C-7, H-02 |
@@ -43,7 +42,7 @@
 
 | ID | 우선 | 상태 | 문제 | 위치 | 출처 | 결정 |
 |---|---|---|---|---|---|---|
-| TXN-01 | P1 | 대기 | 예약 상태와 판매글 상태를 프론트가 두 번의 요청으로 따로 바꾼다. 수락·거절 흐름은 두 번째 요청의 실패를 무시한다 | `frontend/src/features/chat/ChatRoom.tsx:1671`, `:2517` | H-03 | |
+| TXN-01 | P1 | 대기 | 예약 상태와 판매글 상태를 프론트가 두 번의 요청으로 따로 바꾼다. 수락·거절 흐름은 두 번째 요청의 실패를 무시한다 | `frontend/src/features/chat/ChatRoom.tsx:1671`, `:2509` | H-03 | |
 | TXN-02 | P1 | 대기 | 화면은 판매자만 거래를 완료하게 하지만 서버는 방 참가자 누구나 허용한다 | `domain/chat/service/ChatReservationService.java:152` | H-03 | D-01 |
 | TXN-03 | P1 | 대기 | 예약 요청이 호출마다 새 행을 만든다. 낙관적 잠금·유일성 제약이 없다 | `domain/chat/service/ChatReservationService.java:46`, `domain/chat/domain/ChatReservation.java` | H-03 | D-02 |
 | TXN-04 | P2 | 대기 | 예약 시각의 offset을 버린다. 현재 화면은 offset 없는 값만 보내므로 잠재 결함이다 | `domain/chat/service/ChatReservationService.java:207` | H-04 | |
@@ -67,7 +66,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 |---|---|---|---|---|---|
 | FE-02 | P2 | 대기 | `AuthProvider`가 두 번 감싸져 있다 | `frontend/src/app/main.tsx:10`, `frontend/src/app/App.tsx:88` | H-05 |
 | FE-03 | P2 | 대기 | API 접근 방식이 axios 인스턴스·직접 axios·`fetch`로 나뉜다. `localStorage.getItem('accessToken')`을 51곳에서 직접 부른다(2026-10-22) | `frontend/src` 전반 | C, H-05 |
-| FE-05 | P2 | 대기 | 유지보수가 끝난 `stompjs` 2.3.3을 쓰고, 연결할 때 인증 헤더를 보내지 않는다 | `frontend/src/features/chat/ChatRoom.tsx:20`, `:2116` | C |
+| FE-05 | P2 | 대기 | 유지보수가 끝난 `stompjs` 2.3.3을 쓴다. 서버가 연결을 거절하거나 연결이 끊겨도 다시 연결하거나 알리지 않고, 전송 버튼을 눌러도 아무 일이 없다(D-M의 전송 실패 처리) | `frontend/src/features/chat/ChatRoom.tsx:20`, `:2112`, `:2307` | C |
 | FE-06 | P2 | 대기 | 2,000줄이 넘는 화면 컴포넌트(PostWrite, ChatRoom)와 약 1,038 kB 메인 JS 청크. 라우트 단위 코드 분할이 없다 | `frontend/src/features/marketplace/PostWrite.tsx`, `frontend/src/features/chat/ChatRoom.tsx`, `frontend/src/app/App.tsx` | C, H-05 |
 | FE-08 | P3 | 대기 | Vite+(`vp`)로 옮길지 검토한다. 지금 쓰는 Vite·Vitest·oxlint·tsgolint가 Vite+에 들어 있어 `vp migrate`로 옮길 수 있다. oxfmt 1.0과 Vite+ 안정화 이후에 판단한다 | `frontend/` | D-H |
 | FE-12 | P3 | 대기 | `getOrCreateChatRoom`이 실제 API 대신 가짜 응답(`chat_<bookId>_<시각>`)을 돌려준다. `ChatList`의 `?bookId=` 처리가 이 값으로 존재하지 않는 채팅방으로 이동한다. 지금은 이 주소를 만드는 링크가 없다 | `frontend/src/features/chat/api/chat.ts:7`, `frontend/src/features/chat/ChatList.tsx:676` | #44 |
@@ -83,10 +82,10 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | FE-26 | P3 | 대기 | 판매글 상세의 `SUBWAY_MAP`과 `ONCAMPUS_PLACE_LABELS`가 "생략" 주석만 있는 빈 객체다. 교외 거래역의 호선이 표시되지 않고, 교내 거래 장소는 코드(`A` 등) 그대로 보인다. 작성 화면(`PostWrite`)에는 노선 표가 있다 | `frontend/src/features/marketplace/PostDetail.tsx:768`, `:772` | #64 (소스 확인) |
 | FE-27 | P3 | 대기 | 판매글 수정 화면이 책 정보와 카테고리를 제대로 불러오지 못한다. 백엔드 상세 응답에 `isbn`이 없어 항상 직접 입력 모드로 열리고, 책 제목·저자·출판사 입력 칸이 보이지만 수정 요청(`SalePostUpdateRequestDTO`)은 이 값을 보내지 않아 고쳐도 반영되지 않는다. 카테고리 값은 폼에서 빠져 선택 상자가 비어 보인다 | `frontend/src/features/marketplace/PostWrite.tsx:1869`, `domain/post/dto/SalePostUpdateRequestDTO.java` | #64 (소스 확인) |
 | FE-28 | P3 | 대기 | 채팅 목록에 상대방 이름이 보이지 않고 아바타가 `?`로 나온다. `normalizeRoom`은 `buyerName`·`buyer.username` 등을 찾지만 백엔드 `ChatRoomResponse`는 `buyerNickname`·`sellerNickname`을 보낸다. 마지막 메시지·안 읽은 수도 백엔드가 보내지 않아 비어 있다 | `frontend/src/features/chat/ChatList.tsx:574`, `domain/chat/dto/ChatRoomResponse.java` | #66 (소스 확인) |
-| FE-29 | P3 | 대기 | 채팅방 헤더의 상대 이름이 항상 `학생`이고, 책 제목 자리에 첫 메시지 문장이 보인다. 헤더는 서버가 보내지 않는 `messages[0].sender`로 `김학생`/`학생`을 고르고, 첫 메시지를 ` - `로 잘라 책 제목으로 쓴다. 가짜 응답을 넣은 브라우저에서 확인했다 | `frontend/src/features/chat/ChatRoom.tsx:2868` | #66 (실행 확인) |
+| FE-29 | P3 | 대기 | 채팅방 헤더의 상대 이름이 항상 `학생`이고, 책 제목 자리에 첫 메시지 문장이 보인다. 헤더는 서버가 보내지 않는 `messages[0].sender`로 `김학생`/`학생`을 고르고, 첫 메시지를 ` - `로 잘라 책 제목으로 쓴다. 가짜 응답을 넣은 브라우저에서 확인했다 | `frontend/src/features/chat/ChatRoom.tsx:2860` | #66 (실행 확인) |
 | FE-30 | P3 | 대기 | 번역 키 비교 스크립트 `check_keys.js`가 실행되지 않는다. `frontend/package.json`이 `"type": "module"`인데 스크립트는 `require`를 써서 `node check_keys.js`가 `ReferenceError: require is not defined in ES module scope`로 끝난다. 앱이 가져오지 않는 Node 스크립트라 TS 전환과 `allowJs` 해제(#68)에서 빠졌다. 고칠지(ESM·TS로 바꾸고 `src` 밖으로 옮기기) 지울지 정해야 한다 | `frontend/src/app/locales/check_keys.js` | #68 (실행 확인) |
 | FE-31 | P3 | 대기 | 채팅방이 없을 때 채팅 목록에 번역 문구 대신 키 이름 `chat.noChatRooms`·`chat.noChatRoomsDesc`가 보인다. 네 언어의 번역 파일에는 두 키가 `chat`이 아니라 `mypage` 아래에 있다 | `frontend/src/features/chat/ChatList.tsx:1067`, `frontend/src/app/locales/ko/translation.json:1173` | #91 (실행 확인) |
-| FE-32 | P2 | 대기 | 알림 구독의 재연결과 공유가 어긋난다. ① 토큰이 만료돼 401을 받아도 3초마다 끝없이 재시도한다. `EventSource`는 401이면 `readyState`가 2(CLOSED), 연결이 끊기면 0(CONNECTING)이라 구분할 수 있다 ② 헤더가 로그아웃 때 연결을 닫지만 `_es`를 비우지 않아, 새로고침 없이 다시 로그인하면 닫힌 연결을 돌려받아 알림이 오지 않는다 ③ 헤더와 채팅방이 연결 하나를 나눠 쓴다. 먼저 연 쪽의 처리기만 등록되고, 채팅방을 나가면 헤더의 구독도 끊긴다 | `frontend/src/shared/api/notifications.ts:85`, `:124`, `frontend/src/shared/layout/Header.tsx:1000`, `frontend/src/features/chat/ChatRoom.tsx:2284` | #99 (①의 상태값은 실행 확인, 나머지는 소스 확인) |
+| FE-32 | P2 | 대기 | 알림 구독의 재연결과 공유가 어긋난다. ① 토큰이 만료돼 401을 받아도 3초마다 끝없이 재시도한다. `EventSource`는 401이면 `readyState`가 2(CLOSED), 연결이 끊기면 0(CONNECTING)이라 구분할 수 있다 ② 헤더가 로그아웃 때 연결을 닫지만 `_es`를 비우지 않아, 새로고침 없이 다시 로그인하면 닫힌 연결을 돌려받아 알림이 오지 않는다 ③ 헤더와 채팅방이 연결 하나를 나눠 쓴다. 먼저 연 쪽의 처리기만 등록되고, 채팅방을 나가면 헤더의 구독도 끊긴다 | `frontend/src/shared/api/notifications.ts:85`, `:124`, `frontend/src/shared/layout/Header.tsx:1000`, `frontend/src/features/chat/ChatRoom.tsx:2280` | #99 (①의 상태값은 실행 확인, 나머지는 소스 확인) |
 
 ### FE-13 상세
 
@@ -115,7 +114,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 |---|---|---|---|---|---|
 | BE-01 | P1 | 대기 | 닉네임 컬럼은 25자인데 가입 로직은 최대 50자로 만든다. 이메일 앞부분이 25자를 넘으면 가입이 실패한다 | `domain/user/domain/User.java:20`, `security/oauth/CustomOAuth2UserService.java:109` | C |
 | BE-02 | P3 | 대기 | README는 JWT 비밀값을 base64라고 설명하지만 코드는 문자열의 UTF-8 바이트를 그대로 쓴다 | `auth/jwt/JwtTokenProvider.java:34`, `README.md` | C |
-| BE-03 | P1 | 대기 | 백엔드 테스트는 `contextLoads`, API 응답 모양 회귀 테스트 6개(`ApiContractTest`, #78), 구해요 글·댓글 소유자 검사 7개(`WantedOwnershipTest`, #82), 채팅 REST 참가자 검사 5개(`ChatRoomAccessTest`, #84), 회원 API 접근·공개 필드 검사 6개(`UserApiAccessTest`, #90), 알림 구독 인증 검사 8개(`NotificationStreamAuthTest`, #100)다. 서비스 로직 테스트와 다른 도메인의 권한 검사 테스트는 부족하다. #78 리뷰가 제안한 보완: 응답 `Content-Type` 검사, 실제 알림 SSE 페이로드 검사 | `backend/src/test` | C, H-07, [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md), [PR #84 리뷰](reviews/2026-10-29-codex-pr84.md) |
+| BE-03 | P1 | 대기 | 백엔드 테스트는 `contextLoads`, API 응답 모양 회귀 테스트 6개(`ApiContractTest`, #78), 구해요 글·댓글 소유자 검사 7개(`WantedOwnershipTest`, #82), 채팅 REST 참가자 검사 5개(`ChatRoomAccessTest`, #84), 회원 API 접근·공개 필드 검사 6개(`UserApiAccessTest`, #90), 알림 구독 인증 검사 8개(`NotificationStreamAuthTest`, #100), 실시간 채팅 인증·참가자 검사 18개(`ChatStompAccessTest`, #102)다. 서비스 로직 테스트와 다른 도메인의 권한 검사 테스트는 부족하다. #78 리뷰가 제안한 보완: 응답 `Content-Type` 검사, 실제 알림 SSE 페이로드 검사 | `backend/src/test` | C, H-07, [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md), [PR #84 리뷰](reviews/2026-10-29-codex-pr84.md) |
 | BE-04 | P3 | 대기 | 삭제한 로컬 이미지 URL을 다시 조회하면 404 대신 500을 반환한다. 포괄 예외 처리기가 `NoResourceFoundException`을 서버 오류로 바꾼다. PR #72의 기준 `11c8b6e`와 head `413fdee`에서 같은 MockMvc 검사로 재현했으며 #72의 회귀는 아니다 | `common/exception/GlobalExceptionHandler.java:115` | [PR #72 리뷰](reviews/2026-10-22-codex-pr72.md) (실행 확인) |
 | BE-06 | P3 | 대기 | 예약 API가 권한 검사 실패를 403이 아니라 400으로 돌려준다. 참가자 검사(`ensureParticipant`)와 역할 검사(구매자만 요청, 판매자만 수락)가 `IllegalArgumentException`을 일으키고, `GlobalExceptionHandler`가 이를 400으로 바꾼다. 클라이언트가 권한 거절과 잘못된 입력을 구분할 수 없다. `SecurityException`으로 바꾸면 응답 문구가 "권한이 없습니다." 하나로 바뀌므로, 화면이 서버 문구를 그대로 보여 주는지 함께 확인해야 한다 | `domain/chat/service/ChatReservationService.java:52`, `:92`, `:183`, `common/exception/GlobalExceptionHandler.java:50` | #83 (소스 확인) |
 | BE-07 | P3 | 대기 | 구해요 답글 작성이 부모 댓글이 같은 글에 속하는지, 글이 있는지 확인하지 않는다. 원댓글 작성도 글이 있는지 확인하지 않는다 | `domain/comment/service/WantedCommentService.java:93`, `:145` | [PR #82 리뷰](reviews/2026-10-29-claude-pr82.md) (소스 확인) |
@@ -144,6 +143,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | SEC-01 | #90 | `PUT`·`DELETE /api/users/{userId}`와 미사용 `deleteUser`를 제거하고(D-07), `GET /api/users/{userId}` 응답에서 `email`·`univEmail`을 뺐다 | C-1, `UserApiAccessTest` (#89) |
 | SEC-02 | #82 | 구해요 글·댓글 API가 작성자를 요청 헤더 대신 `@AuthenticationPrincipal LoginUserDTO`로 정한다. 다른 사용자의 수정·삭제는 403이다 | C-2, `WantedOwnershipTest` (#81) |
 | SEC-03 | #100 | 알림 구독(SSE)이 `JwtAuthFilter`의 서명·만료·로그아웃·탈퇴 검사를 거친다. 인증하지 못하면 401이고 구독을 등록하지 않는다 | C-3, `NotificationStreamAuthTest` (#99) |
+| SEC-04 | #84, #102 | 채팅 REST API(#84)와 STOMP(#102)가 방 참가자를 확인한다. STOMP는 연결할 때 JWT를 검사하고, 발신자·수신자·판매글을 서버가 정한다. 허용한 주소만 구독·전송할 수 있다 | C-4, H-01, `ChatRoomAccessTest`, `ChatStompAccessTest` (#101) |
 | SEC-13 | #25 | 프론트 직접 의존성의 공개 취약점 49건을 패키지 제거(#23)와 Renovate 보안 PR로 고쳤다 | Renovate OSV 조회(#15) |
 | SEC-14 | #27 | 전이 의존성의 공개 취약점 26건을 lockfile 갱신만으로 고쳤다. `pnpm audit` 0건 | `pnpm audit` (#24) |
 | SEC-15 | #78 | 백엔드 런타임 의존성의 공개 취약점. 집계 기준은 Gradle `runtimeClasspath`에서 고른 아티팩트의 고유 모듈(BOM 제외)이고, 측정 스크립트는 PR #72 리뷰에 있다. Boot 3.5.10의 모듈 129개, 고유 권고 113건(critical 11)이 Boot 4.1.1과 같은 minor 패치 덮어쓰기 뒤 0건이 됐다(D-R, D-U) | [PR #72 리뷰](reviews/2026-10-22-codex-pr72.md#로컬-자동-검사), OSV querybatch (#71, #77) |
