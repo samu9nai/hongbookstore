@@ -66,7 +66,7 @@ dependencies {
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.13.0")
 
     // MySQL DB
-    runtimeOnly("com.mysql:mysql-connector-j:8.4.0")
+    runtimeOnly("com.mysql:mysql-connector-j:26.10.0")
 
     // Redis DB
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
