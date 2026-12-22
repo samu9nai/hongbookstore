@@ -8,7 +8,6 @@ import com.hongik.books.domain.chat.dto.ChatMessageRequest;
 import com.hongik.books.domain.chat.dto.ChatMessageResponse;
 import com.hongik.books.domain.chat.repository.ChatMessageRepository;
 import com.hongik.books.domain.chat.repository.ChatRoomRepository;
-import com.hongik.books.domain.post.repository.SalePostRepository;
 import com.hongik.books.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import com.hongik.books.moderation.ModerationPolicyProperties;
@@ -30,7 +29,6 @@ import java.util.List;
 public class ChatMessageController {
 
     private final ChatMessageRepository chatMessageRepository;
-    private final SalePostRepository salePostRepository;
     private final UserRepository userRepository;
     private final SimpMessagingTemplate template;
     private final ChatRoomRepository chatRoomRepository; // ✅ 추가
@@ -68,30 +66,34 @@ public class ChatMessageController {
     // 2. STOMP: 실시간 메시지 저장 및 전송
     @MessageMapping("/chat.sendMessage")
     public void sendMessage(ChatMessageRequest dto, java.security.Principal principal) {
+        // StompAuthInterceptor가 연결할 때 회원 ID를 Principal 이름으로 넣는다
+        Long senderId = Long.valueOf(principal.getName());
+        var room = chatRoomRepository.findById(dto.getRoomId()).orElseThrow();
+        if (!room.isParticipant(senderId)) {
+            throw new SecurityException("채팅방 참가자만 보낼 수 있습니다.");
+        }
         // 유해 표현 검사: 메시지 본문. 차단 시 현재 사용자에게 에러 전달 후 중단
         try {
             var mode = moderationPolicy.getChat().getMessage();
             moderationService.checkOrThrow(dto.getMessage(), mode, "message");
         } catch (com.hongik.books.common.exception.ModerationException ex) {
-            if (principal != null) {
-                var data = new ModerationErrorDTO(
-                        ex.getField(),
-                        ex.getPredictionLevel(),
-                        ex.getMalicious(),
-                        ex.getClean(),
-                        ex.getReason(),
-                        ex.getOffendingText() != null ? ex.getOffendingText() : dto.getMessage(),
-                        ex.getFlaggedSegments()
-                );
-                var payload = new ApiResponse<>(false, ex.getMessage(), data);
-                template.convertAndSendToUser(principal.getName(), "/queue/chat-errors", payload);
-            }
+            var data = new ModerationErrorDTO(
+                    ex.getField(),
+                    ex.getPredictionLevel(),
+                    ex.getMalicious(),
+                    ex.getClean(),
+                    ex.getReason(),
+                    ex.getOffendingText() != null ? ex.getOffendingText() : dto.getMessage(),
+                    ex.getFlaggedSegments()
+            );
+            var payload = new ApiResponse<>(false, ex.getMessage(), data);
+            template.convertAndSendToUser(principal.getName(), "/queue/chat-errors", payload);
             return;
         }
-        var salePost = salePostRepository.findById(dto.getSalePostId()).orElseThrow();
-        var sender = userRepository.findById(dto.getSenderId()).orElseThrow();
-        var receiver = userRepository.findById(dto.getReceiverId()).orElseThrow();
-        var room     = chatRoomRepository.findById(dto.getRoomId()).orElseThrow(); // ✅ 방 로드
+        Long receiverId = senderId.equals(room.getBuyer().getId()) ? room.getSeller().getId() : room.getBuyer().getId();
+        var salePost = room.getSalePost();
+        var sender = userRepository.findById(senderId).orElseThrow();
+        var receiver = userRepository.findById(receiverId).orElseThrow();
 
         ChatMessage chatMessage = ChatMessage.builder()
                 .chatRoom(room)// ✅ 반드시 세팅
@@ -126,6 +128,6 @@ public class ChatMessageController {
                 .sentAt(chatMessage.getSentAt())
                 .build();
 
-        template.convertAndSend("/sub/chat/room/" + dto.getRoomId(), response);
+        template.convertAndSend("/sub/chat/room/" + room.getId(), response);
     }
 }
