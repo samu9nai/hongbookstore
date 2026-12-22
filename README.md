@@ -113,7 +113,7 @@ NAVER_ROUTE_ID=
 NAVER_ROUTE_SECRET=
 KMA_APIHUB_KEY=
 
-# CORS/Origin
+# CORS/Origin (ALLOWED_ORIGINS에 적은 주소에서만 API와 WebSocket을 쓸 수 있다. 여러 개는 쉼표로 구분)
 FRONTEND_BASE_URL=http://localhost:5173
 ALLOWED_ORIGINS=http://localhost:5173
 

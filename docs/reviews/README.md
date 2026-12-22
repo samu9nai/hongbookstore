@@ -24,3 +24,4 @@
 | [2026-12-22-gemini-pr100.md](2026-12-22-gemini-pr100.md) | Gemini | PR #100(알림 구독의 사용자 확인을 JWT 인증으로 통일, SEC-03) | 동의. 병합 차단 결함 없음. P3 참고 2건(알림 경로 헤더 폴백, 테스트 emitter 정리) | 없음 |
 | [2026-12-22-gemini-pr102.md](2026-12-22-gemini-pr102.md) | Gemini | PR #102(실시간 채팅의 연결 인증과 방 참가자 검사, SEC-04) | 동의. 병합 차단 결함 없음. P3 참고 2건(`salePostId` 위조 테스트 입력값, `accessor == null` 방어) | 없음 |
 | [2026-12-22-gemini-pr105.md](2026-12-22-gemini-pr105.md) | Gemini | PR #105(소셜 로그인 쿠키의 Java 역직렬화 제거, SEC-05) | 동의. 병합 차단 결함 없음. P3 보완 1건(`registration_id` 누락 쿠키 미처리 예외), 참고 1건(`encode` null 방어) | 없음 |
+| [2026-12-22-gemini-pr106.md](2026-12-22-gemini-pr106.md) | Gemini | PR #106(허용 출처를 `ALLOWED_ORIGINS` 설정으로 제한, SEC-09) | 동의. 병합 차단 결함 및 보완 사항 없음 | 없음 |
