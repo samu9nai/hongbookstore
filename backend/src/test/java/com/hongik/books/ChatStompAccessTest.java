@@ -194,7 +194,7 @@ class ChatStompAccessTest {
         Client buyerClient = connect(buyer).joinRoom();
 
         buyerClient.send(SEND, "{\"roomId\":%d,\"salePostId\":%d,\"senderId\":%d,\"receiverId\":%d,\"message\":\"사칭\"}"
-                .formatted(room.getId(), salePost.getId(), seller.getId(), stranger.getId()));
+                .formatted(room.getId(), -1, seller.getId(), stranger.getId()));
 
         assertThat(buyerClient.receive())
                 .contains("\"senderId\":" + buyer.getId())
