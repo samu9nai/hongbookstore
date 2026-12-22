@@ -23,6 +23,8 @@ import java.io.IOException;
 @Component
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
+    private static final String NOTIFICATION_STREAM_PATH = "/api/notifications/stream";
+
     private final JwtTokenProvider jwtTokenProvider;
     private final JwtTokenRedisRepository jwtTokenRedisRepository;
     private final UserRepository userRepository;
@@ -31,7 +33,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         // JWT 토큰 추출
-        final String token = jwtTokenProvider.resolveToken(request);
+        final String token = resolveToken(request);
 
         try {
             // JWT 토큰 추출
@@ -72,5 +74,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         // 다음 필터로 요청 전달
         filterChain.doFilter(request, response);
+    }
+
+    // EventSource는 Authorization 헤더를 붙일 수 없어서 알림 구독만 쿼리의 토큰을 받는다
+    private String resolveToken(HttpServletRequest request) {
+        if (request.getRequestURI().equals(request.getContextPath() + NOTIFICATION_STREAM_PATH)) {
+            return request.getParameter("token");
+        }
+        return jwtTokenProvider.resolveToken(request);
     }
 }
