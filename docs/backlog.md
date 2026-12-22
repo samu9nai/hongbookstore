@@ -20,7 +20,7 @@
 
 ## 다음 작업 순서 (제안)
 
-1. **SEC-05, SEC-09**: 남은 인증 경로를 막는다.
+1. **SEC-05**: OAuth 쿠키의 Java 역직렬화를 없앤다.
 2. **SEC-06, SEC-07**: 토큰 구조를 다시 설계한다. D-03 결정이 필요하다.
 
 ## 보안 (SEC)
@@ -31,7 +31,6 @@
 | SEC-06 | P1 | 대기 | 로그인 성공 시 access·refresh 토큰을 URL 쿼리로 전달하고 프론트가 localStorage에 저장한다 | `security/oauth/handler/OAuth2LoginSuccessHandler.java:52` | C-6, H-02 |
 | SEC-07 | P1 | 대기 | access·refresh 토큰의 형식이 같아 refresh 토큰으로 일반 API를 호출할 수 있다. 재발급 API가 없다 | `auth/jwt/JwtTokenProvider.java:48` | C-7, H-02 |
 | SEC-08 | P1 | 대기 | 소셜 계정을 이메일만으로 합친다. provider·providerId를 저장하지 않고, Kakao의 이메일 인증 여부를 확인하지 않는다 | `security/oauth/CustomOAuth2UserService.java:66` | C-9 |
-| SEC-09 | P1 | 대기 | CORS가 `https://*.vercel.app`을 credentials와 함께 허용한다. `ALLOWED_ORIGINS` 설정은 읽기만 하고 쓰지 않는다 | `config/SecurityConfig.java:43`, `:144` | C-8 |
 | SEC-10 | P1 | 대기 | 업로드 파일의 확장자와 Content-Type을 클라이언트 값 그대로 저장한다. GCS 구현은 #72에서 지웠다 | `common/util/LocalStorageUtil.java:38` | C-10 |
 | SEC-11 | P2 | 대기 | 외부 지도 API 프록시(`/api/naver/**`, `/api/directions/**`)를 로그인 없이 호출할 수 있어 API 쿼터를 소모시킬 수 있다 | `config/SecurityConfig.java` | C-11 |
 | SEC-12 | P2 | 대기 | 기본 프로필이 `dev`이고, dev 프로필은 actuator 엔드포인트를 모두 노출한다 | `backend/src/main/resources/application.yml:5`, `:234` | C |
@@ -114,12 +113,13 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 |---|---|---|---|---|---|
 | BE-01 | P1 | 대기 | 닉네임 컬럼은 25자인데 가입 로직은 최대 50자로 만든다. 이메일 앞부분이 25자를 넘으면 가입이 실패한다 | `domain/user/domain/User.java:20`, `security/oauth/CustomOAuth2UserService.java:109` | C |
 | BE-02 | P3 | 대기 | README는 JWT 비밀값을 base64라고 설명하지만 코드는 문자열의 UTF-8 바이트를 그대로 쓴다 | `auth/jwt/JwtTokenProvider.java:34`, `README.md` | C |
-| BE-03 | P1 | 대기 | 백엔드 테스트는 `contextLoads`, API 응답 모양 회귀 테스트 6개(`ApiContractTest`, #78), 구해요 글·댓글 소유자 검사 7개(`WantedOwnershipTest`, #82), 채팅 REST 참가자 검사 5개(`ChatRoomAccessTest`, #84), 회원 API 접근·공개 필드 검사 6개(`UserApiAccessTest`, #90), 알림 구독 인증 검사 8개(`NotificationStreamAuthTest`, #100), 실시간 채팅 인증·참가자 검사 18개(`ChatStompAccessTest`, #102)다. 서비스 로직 테스트와 다른 도메인의 권한 검사 테스트는 부족하다. #78 리뷰가 제안한 보완: 응답 `Content-Type` 검사, 실제 알림 SSE 페이로드 검사 | `backend/src/test` | C, H-07, [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md), [PR #84 리뷰](reviews/2026-10-29-codex-pr84.md) |
+| BE-03 | P1 | 대기 | 백엔드 테스트는 `contextLoads`, API 응답 모양 회귀 테스트 6개(`ApiContractTest`, #78), 구해요 글·댓글 소유자 검사 7개(`WantedOwnershipTest`, #82), 채팅 REST 참가자 검사 5개(`ChatRoomAccessTest`, #84), 회원 API 접근·공개 필드 검사 6개(`UserApiAccessTest`, #90), 알림 구독 인증 검사 8개(`NotificationStreamAuthTest`, #100), 실시간 채팅 인증·참가자 검사 18개(`ChatStompAccessTest`, #102), 허용 출처 검사 6개(`AllowedOriginsTest`, #106)다. 서비스 로직 테스트와 다른 도메인의 권한 검사 테스트는 부족하다. #78 리뷰가 제안한 보완: 응답 `Content-Type` 검사, 실제 알림 SSE 페이로드 검사 | `backend/src/test` | C, H-07, [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md), [PR #84 리뷰](reviews/2026-10-29-codex-pr84.md) |
 | BE-04 | P3 | 대기 | 삭제한 로컬 이미지 URL을 다시 조회하면 404 대신 500을 반환한다. 포괄 예외 처리기가 `NoResourceFoundException`을 서버 오류로 바꾼다. PR #72의 기준 `11c8b6e`와 head `413fdee`에서 같은 MockMvc 검사로 재현했으며 #72의 회귀는 아니다 | `common/exception/GlobalExceptionHandler.java:115` | [PR #72 리뷰](reviews/2026-10-22-codex-pr72.md) (실행 확인) |
 | BE-06 | P3 | 대기 | 예약 API가 권한 검사 실패를 403이 아니라 400으로 돌려준다. 참가자 검사(`ensureParticipant`)와 역할 검사(구매자만 요청, 판매자만 수락)가 `IllegalArgumentException`을 일으키고, `GlobalExceptionHandler`가 이를 400으로 바꾼다. 클라이언트가 권한 거절과 잘못된 입력을 구분할 수 없다. `SecurityException`으로 바꾸면 응답 문구가 "권한이 없습니다." 하나로 바뀌므로, 화면이 서버 문구를 그대로 보여 주는지 함께 확인해야 한다 | `domain/chat/service/ChatReservationService.java:52`, `:92`, `:183`, `common/exception/GlobalExceptionHandler.java:50` | #83 (소스 확인) |
 | BE-07 | P3 | 대기 | 구해요 답글 작성이 부모 댓글이 같은 글에 속하는지, 글이 있는지 확인하지 않는다. 원댓글 작성도 글이 있는지 확인하지 않는다 | `domain/comment/service/WantedCommentService.java:93`, `:145` | [PR #82 리뷰](reviews/2026-10-29-claude-pr82.md) (소스 확인) |
 | BE-08 | P3 | 대기 | 쓰지 않는 코드와 낡은 주석. `WantedCommentService`의 `parseJwt()`·`JwtPayload`는 서명 검증 없이 JWT 페이로드를 디코딩한다(보안 불변식 3). 호출하는 곳은 없다. 같은 클래스의 `toxicFilterClient` 필드도 쓰지 않는다. CORS 설정 주석이 이제 쓰지 않는 `X-USER-ID` 헤더를 언급한다 | `domain/comment/service/WantedCommentService.java:35`, `:236`, `config/SecurityConfig.java:149` | [PR #82 리뷰](reviews/2026-10-29-claude-pr82.md) (소스 확인) |
 | BE-09 | P3 | 대기 | 구해요 글에 처음 댓글을 다는 사용자는 작성 응답의 `authorNickname`이 "익명"인데, 목록에서는 같은 댓글이 "익명2"처럼 번호를 받는다. 별칭을 저장하기 전에 계산해서 새 작성자의 번호를 찾지 못한다 | `domain/comment/service/WantedCommentService.java:220` | [PR #82 리뷰](reviews/2026-10-29-claude-pr82.md) (실행 확인) |
+| BE-10 | P2 | 대기 | `GET /api/posts`를 `sort` 없이 부르면 500이다. 기본 정렬 `@PageableDefault(sort = "createdAt,desc")`를 Spring이 `createdAt,desc`라는 필드 이름으로 읽는다. 목록·검색 화면은 `sort`를 보내 영향이 없다. 판매글 상세의 '판매자의 다른 책'은 `sort` 없이 부르고, 그 앞에 부르는 주소 두 개는 백엔드에 없어 항상 비어 있다. 검색 조건에 `sellerId`도 없으므로 정렬만 고치면 다른 판매자의 글이 섞인다 | `domain/post/controller/SalePostController.java:41`, `frontend/src/features/marketplace/PostDetail.tsx:958` | #104 (500은 실행 확인, 화면은 소스 확인) |
 | OPS-01 | P2 | 대기 | 스키마 마이그레이션 도구가 없다 | `backend/src/main/resources/application.yml` | C, H-06 |
 | OPS-02 | P2 | 대기 | DB 트랜잭션 안에서 외부 저장소에 업로드하고, 커밋 전에 알림을 보낸다 | `domain/post/service/SalePostService.java:41`, `:332`, `domain/chat/service/ChatReservationService.java` | H-06 |
 | OPS-03 | P2 | 대기 | STOMP simple broker와 SSE emitter가 프로세스 메모리에 있어 인스턴스 1개에서만 동작한다. 이 전제를 문서와 설정에 명시해야 한다 | `config/WebSocketConfig.java`, `domain/notification/sse/EmitterRepository.java` | H-06 |
@@ -144,6 +144,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | SEC-02 | #82 | 구해요 글·댓글 API가 작성자를 요청 헤더 대신 `@AuthenticationPrincipal LoginUserDTO`로 정한다. 다른 사용자의 수정·삭제는 403이다 | C-2, `WantedOwnershipTest` (#81) |
 | SEC-03 | #100 | 알림 구독(SSE)이 `JwtAuthFilter`의 서명·만료·로그아웃·탈퇴 검사를 거친다. 인증하지 못하면 401이고 구독을 등록하지 않는다 | C-3, `NotificationStreamAuthTest` (#99) |
 | SEC-04 | #84, #102 | 채팅 REST API(#84)와 STOMP(#102)가 방 참가자를 확인한다. STOMP는 연결할 때 JWT를 검사하고, 발신자·수신자·판매글을 서버가 정한다. 허용한 주소만 구독·전송할 수 있다 | C-4, H-01, `ChatRoomAccessTest`, `ChatStompAccessTest` (#101) |
+| SEC-09 | #106 | CORS와 WebSocket이 `ALLOWED_ORIGINS`에 적은 출처만 허용한다. `https://*.vercel.app` 고정값을 지웠다 | C-8, `AllowedOriginsTest` (#104) |
 | SEC-13 | #25 | 프론트 직접 의존성의 공개 취약점 49건을 패키지 제거(#23)와 Renovate 보안 PR로 고쳤다 | Renovate OSV 조회(#15) |
 | SEC-14 | #27 | 전이 의존성의 공개 취약점 26건을 lockfile 갱신만으로 고쳤다. `pnpm audit` 0건 | `pnpm audit` (#24) |
 | SEC-15 | #78 | 백엔드 런타임 의존성의 공개 취약점. 집계 기준은 Gradle `runtimeClasspath`에서 고른 아티팩트의 고유 모듈(BOM 제외)이고, 측정 스크립트는 PR #72 리뷰에 있다. Boot 3.5.10의 모듈 129개, 고유 권고 113건(critical 11)이 Boot 4.1.1과 같은 minor 패치 덮어쓰기 뒤 0건이 됐다(D-R, D-U) | [PR #72 리뷰](reviews/2026-10-22-codex-pr72.md#로컬-자동-검사), OSV querybatch (#71, #77) |
