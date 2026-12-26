@@ -1,6 +1,6 @@
 plugins {
     java
-    id("org.springframework.boot") version "4.1.1"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -36,8 +36,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webflux")
     implementation("org.springframework.boot:spring-boot-starter-webclient")
     testImplementation("io.projectreactor:reactor-test")
-    implementation("io.netty:netty-resolver-dns-native-macos:4.2.9.Final")
-    runtimeOnly("io.netty:netty-resolver-dns-native-macos:4.2.9.Final:osx-aarch_64") // MacOS Silicon 라이브러리 누락 문제
+    implementation("io.netty:netty-resolver-dns-native-macos:4.2.22.Final")
+    runtimeOnly("io.netty:netty-resolver-dns-native-macos:4.2.22.Final:osx-aarch_64") // MacOS Silicon 라이브러리 누락 문제
 
     developmentOnly("org.springframework.boot:spring-boot-devtools")
 
