@@ -20,17 +20,16 @@
 
 ## 다음 작업 순서 (제안)
 
-1. **MOD-07**: 입력한 글이 외부 서버로 나가지 않게 한다.
-2. **OPS-01, OPS-13**: Flyway와 실제 MySQL 테스트를 넣는다(D-12). SEC-08과 TXN-03이 스키마를 바꿀 수 있으므로 먼저 끝낸다. 거래 정합성 작업의 바탕이라 화면 작업보다 앞에 둔다.
-3. **UX-01, UX-02**: 모바일 레이아웃과 잘못된 책 상태 표시를 고친다. 범위가 작고 사용자에게 바로 보인다.
-4. **FE-03**: API 호출을 공통 클라이언트로 통일한다. 401 재발급을 한 곳에서 처리하려면 SEC-06보다 먼저 끝내야 한다.
-5. **SEC-06, FE-05**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03). 채팅 연결의 인증이 바뀌므로 채팅 라이브러리도 이때 바꾼다. 알림 구독 코드를 함께 고치므로 FE-32를 같이 또는 바로 다음에 정리한다. 회원 ID 입력 창(FE-33)도 함께 지운다.
-6. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
-7. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. 동시 요청은 OPS-13의 MySQL 테스트로 재현한다. D-01, D-02 결정이 필요하다.
-8. **UX-03, UX-04**: 접근성과 오류 화면을 고치고 알림·확인 창을 통일한다.
-9. **UX-05, FE-06, FE-35**: 큰 화면을 나누면서 스타일을 Tailwind로 옮기고, 서버 데이터를 TanStack Query로 관리한다(D-13).
-10. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
-11. **FE-34**: 책 표지 보정과 ISBN 인식을 실험한다(D-15). 그 뒤에 Next.js 도입을 다시 정한다(D-14).
+1. **OPS-01, OPS-13**: Flyway와 실제 MySQL 테스트를 넣는다(D-12). SEC-08과 TXN-03이 스키마를 바꿀 수 있으므로 먼저 끝낸다. 거래 정합성 작업의 바탕이라 화면 작업보다 앞에 둔다.
+2. **UX-01, UX-02**: 모바일 레이아웃과 잘못된 책 상태 표시를 고친다. 범위가 작고 사용자에게 바로 보인다.
+3. **FE-03**: API 호출을 공통 클라이언트로 통일한다. 401 재발급을 한 곳에서 처리하려면 SEC-06보다 먼저 끝내야 한다.
+4. **SEC-06, FE-05**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03). 채팅 연결의 인증이 바뀌므로 채팅 라이브러리도 이때 바꾼다. 알림 구독 코드를 함께 고치므로 FE-32를 같이 또는 바로 다음에 정리한다. 회원 ID 입력 창(FE-33)도 함께 지운다.
+5. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
+6. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. 동시 요청은 OPS-13의 MySQL 테스트로 재현한다. D-01, D-02 결정이 필요하다.
+7. **UX-03, UX-04**: 접근성과 오류 화면을 고치고 알림·확인 창을 통일한다.
+8. **UX-05, FE-06, FE-35**: 큰 화면을 나누면서 스타일을 Tailwind로 옮기고, 서버 데이터를 TanStack Query로 관리한다(D-13).
+9. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
+10. **FE-34**: 책 표지 보정과 ISBN 인식을 실험한다(D-15). 그 뒤에 Next.js 도입을 다시 정한다(D-14).
 
 ## 보안 (SEC)
 
@@ -65,7 +64,6 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | MOD-04 | P2 | 대기 | 응답 계약: 판정값이 한국어 문자열이고, 백엔드가 기대하는 `flagged` 필드가 없다. health와 readiness가 섞여 있고 일부 잘못된 요청이 500을 돌려준다 | toxic-filter `app.py` | C, T-04, T-05 | |
 | MOD-05 | P2 | 대기 | 모델 아티팩트·학습 코드·평가 결과가 없어 품질을 검증할 수 없다. 평가 자료 확보는 D-05의 입력이므로 D-05보다 먼저 한다. `gunicorn==22.0.0`의 알려진 취약점 여부를 확인해야 한다 | toxic-filter `Dockerfile`, `requirements-server.txt` | C, T-06 | |
 | MOD-06 | P2 | 대기 | toxic-filter가 별도 저장소에 있다. 이 저장소의 `toxic-filter/`로 들여오되 그대로 옮기지 않고 리팩토링 목적에 맞게 개편한다. 기존 코드·모델을 일부 재사용할지 새로 만들지는 이 작업에서 정한다. MOD-03 ~ MOD-05를 함께 다룬다. 모델 유지·교체는 D-05가 정해야 한다 | `toxic-filter/` (새 경로) | D-F, D-V | D-05 |
-| MOD-07 | P1 | 대기 | 유해 표현 검사를 기본으로 켜 두고, 주소를 원본 프로젝트의 Cloud Run으로 고정했다. 로컬에서 쓴 글과 채팅이 외부 서버로 전송된다. README가 안내하는 `TOXIC_FILTER_API_KEY`는 설정에서 주석 처리돼 있어 쓰이지 않는다. 기본으로 끄고 주소를 설정한 경우에만 켠다(D-08) | `backend/src/main/resources/application.yml:189`, `moderation/toxic/ToxicFilterProperties.java:13` | #109 (소스 확인) | D-08 |
 
 ## 프론트엔드 (FE)
 
@@ -181,6 +179,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | SEC-15 | #78 | 백엔드 런타임 의존성의 공개 취약점. 집계 기준은 Gradle `runtimeClasspath`에서 고른 아티팩트의 고유 모듈(BOM 제외)이고, 측정 스크립트는 PR #72 리뷰에 있다. Boot 3.5.10의 모듈 129개, 고유 권고 113건(critical 11)이 Boot 4.1.1과 같은 minor 패치 덮어쓰기 뒤 0건이 됐다(D-R, D-U) | [PR #72 리뷰](reviews/2026-10-22-codex-pr72.md#로컬-자동-검사), OSV querybatch (#71, #77) |
 | SEC-16 | #74 | Node.js 24.21.0이 2026-10-21 보안 릴리스의 CVE 8건에 해당해 26.12.1로 올렸다(D-S) | nodejs.org 보안 릴리스 공지 (#73) |
 | SEC-19 | #92 | 전이 의존성(`react-router`, `follow-redirects`, `undici`, `parse5`)의 공개 취약점 12건을 lockfile 갱신만으로 고쳤다. `pnpm audit` 0건 | `pnpm audit` (#91) |
+| MOD-07 | #119 | 검사 서버 주소(`TOXIC_FILTER_BASE_URL`)를 설정한 경우에만 유해 표현을 검사한다(D-08). 원본 프로젝트의 서버 주소를 지우고 `TOXIC_FILTER_API_KEY`를 연결했다 | `ToxicFilterOptInTest` (#118) |
 | FE-01 | #37 | 닫힌 장소 상세 모달을 다시 열면 나던 "Rendered more hooks" 오류를 고치고 재현 테스트를 더했다 | H-05 |
 | FE-04 | #23 | 쓰지 않는 의존성 6개(`next-auth` 등)를 지웠다 | C, H-05 |
 | FE-07 | #33 | CRA 잔재 파일과 `web-vitals` 의존성을 지웠다 | C, H-07 |
