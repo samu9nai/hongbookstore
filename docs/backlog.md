@@ -21,12 +21,15 @@
 ## 다음 작업 순서 (제안)
 
 1. **OPS-12, MOD-07**: 로컬에서 전체 서비스를 실행할 수 있게 하고, 입력한 글이 외부 서버로 나가지 않게 한다. SEC-06의 브라우저 검증에 OPS-12가 필요하다.
-2. **FE-03**: API 호출을 공통 클라이언트로 통일한다. 401 재발급을 한 곳에서 처리하려면 SEC-06보다 먼저 끝내야 한다.
-3. **SEC-06**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03). 알림 구독 코드를 함께 고치므로 FE-32를 같이 또는 바로 다음에 정리한다.
-4. **OPS-01**: 마이그레이션 도구를 넣는다. SEC-08과 TXN-03이 스키마를 바꿀 수 있으므로 먼저 끝낸다.
-5. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
-6. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. D-01, D-02 결정이 필요하다.
-7. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
+2. **UX-01, UX-02**: 모바일 레이아웃과 잘못된 책 상태 표시를 고친다. 범위가 작고 사용자에게 바로 보인다.
+3. **FE-03**: API 호출을 공통 클라이언트로 통일한다. 401 재발급을 한 곳에서 처리하려면 SEC-06보다 먼저 끝내야 한다.
+4. **SEC-06**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03). 알림 구독 코드를 함께 고치므로 FE-32를 같이 또는 바로 다음에 정리한다. 회원 ID 입력 창(FE-33)도 함께 지운다.
+5. **UX-03, UX-04**: 접근성과 오류 화면을 고치고 알림·확인 창을 통일한다. FE-03, SEC-06과 같은 화면을 고치므로 그 뒤에 한다.
+6. **OPS-01**: 마이그레이션 도구를 넣는다. SEC-08과 TXN-03이 스키마를 바꿀 수 있으므로 먼저 끝낸다.
+7. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
+8. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. D-01, D-02 결정이 필요하다.
+9. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
+10. **UX-05, FE-06**: 큰 화면을 나누면서 색상·버튼·모달을 공용 부품으로 바꾼다.
 
 ## 보안 (SEC)
 
@@ -89,6 +92,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | FE-30 | P3 | 대기 | 번역 키 비교 스크립트 `check_keys.js`가 실행되지 않는다. `frontend/package.json`이 `"type": "module"`인데 스크립트는 `require`를 써서 `node check_keys.js`가 `ReferenceError: require is not defined in ES module scope`로 끝난다. 앱이 가져오지 않는 Node 스크립트라 TS 전환과 `allowJs` 해제(#68)에서 빠졌다. 고칠지(ESM·TS로 바꾸고 `src` 밖으로 옮기기) 지울지 정해야 한다 | `frontend/src/app/locales/check_keys.js` | #68 (실행 확인) |
 | FE-31 | P3 | 대기 | 채팅방이 없을 때 채팅 목록에 번역 문구 대신 키 이름 `chat.noChatRooms`·`chat.noChatRoomsDesc`가 보인다. 네 언어의 번역 파일에는 두 키가 `chat`이 아니라 `mypage` 아래에 있다 | `frontend/src/features/chat/ChatList.tsx:1067`, `frontend/src/app/locales/ko/translation.json:1173` | #91 (실행 확인) |
 | FE-32 | P2 | 대기 | 알림 구독의 재연결과 공유가 어긋난다. ① 토큰이 만료돼 401을 받아도 3초마다 끝없이 재시도한다. `EventSource`는 401이면 `readyState`가 2(CLOSED), 연결이 끊기면 0(CONNECTING)이라 구분할 수 있다 ② 헤더가 로그아웃 때 연결을 닫지만 `_es`를 비우지 않아, 새로고침 없이 다시 로그인하면 닫힌 연결을 돌려받아 알림이 오지 않는다 ③ 헤더와 채팅방이 연결 하나를 나눠 쓴다. 먼저 연 쪽의 처리기만 등록되고, 채팅방을 나가면 헤더의 구독도 끊긴다 | `frontend/src/shared/api/notifications.ts:85`, `:124`, `frontend/src/shared/layout/Header.tsx:1000`, `frontend/src/features/chat/ChatRoom.tsx:2280` | #99 (①의 상태값은 실행 확인, 나머지는 소스 확인) |
+| FE-33 | P2 | 대기 | 구해요 글쓰기가 저장된 회원 ID와 토큰이 없으면 "테스트용 userId를 입력하세요" 창을 띄운다. 서버는 이 값을 신원으로 쓰지 않는다(SEC-02). SEC-06에서 토큰을 읽을 수 없게 되면 로그인한 회원에게도 뜰 수 있어 함께 지운다 | `frontend/src/features/wanted/WantedWrite.tsx:90`, `:828` | #112 (소스 확인) |
 
 ### FE-13 상세
 
@@ -110,6 +114,19 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 - 라우트: `app/App.tsx:192`는 `ChatRoomWrapper`만 그린다. 래퍼는 `ChatRoom`만 그리므로 라우트에서 바로 `ChatRoom`을 써도 된다 (#66)
 
 지금까지 지운 것(PR 번호): 쓰지 않는 `Register` 화면과 `Login`이 `Header`에 넘기던 props(#57), `Map`이 `UserCategory`에 넘기던 props(#59), `MyPage`의 정의되지 않은 `setEditResults` 호출(#61), 래퍼가 `ChatRoom`에 넘기던 props(#67).
+
+## UI/UX (UX)
+
+2026-12-29에 화면 12개를 가짜 API 응답으로 띄워 데스크톱(1280px)과 모바일(390px)에서 점검했다. 실제 사진, 긴 대화, 네이버 지도는 확인하지 못했다.
+디자인 방향은 D-09를 따른다.
+
+| ID | 우선 | 상태 | 문제 | 위치 | 출처 |
+|---|---|---|---|---|---|
+| UX-01 | P2 | 대기 | 모바일에서 사이드 메뉴가 화면 폭의 절반을 차지해 본문이 좁아진다. 거래 게시판, 구해요 목록·상세, 나의 책방, 채팅 목록의 제목과 버튼 글자가 세로로 꺾이거나 잘린다. 완료 조건: ① 390px에서 다섯 화면의 본문이 화면 폭을 쓴다 ② 모바일에서도 사이드 메뉴의 네 화면으로 이동할 수 있다 ③ e2e가 모바일 크기를 검사한다. FE-15와 같은 파일을 고친다 | `frontend/src/shared/layout/SidebarMenu.tsx:11` | #112 (실행 확인) |
+| UX-02 | P1 | 대기 | 판매글 상세가 '전체 책 상태'를 할인율로 정한다. 30% 이하는 상, 50% 이하는 중, 그보다 크면 하다. 판매자의 다른 책 목록은 할인율이 없으면 0으로 계산해 "상"이 된다. 완료 조건: ① 할인율로 계산한 등급이 두 곳에서 사라진다 ② 판매자가 고른 필기·찢김·물 얼룩 상태는 그대로 보인다(D-10) | `frontend/src/features/marketplace/PostDetail.tsx:864`, `:1304`, `:1605` | #112 (실행 확인, 다른 책 목록은 소스 확인) |
+| UX-03 | P2 | 대기 | 접근성과 오류 화면이 부족하다. ① axe 검사에서 화면 12개 모두 이름 없는 버튼, 이름 없는 선택 상자, 낮은 글자 대비가 나왔다 ② 문서 언어가 `en`이다 ③ `role="dialog"`를 쓰는 모달이 없고 Escape로 닫는 코드가 없다 ④ 렌더링 오류를 잡는 `ErrorBoundary`가 없어 화면이 비어 버린다. 완료 조건: ① 화면 12개에서 axe의 WCAG A·AA 위반이 0건이다 ② 문서 언어가 선택한 언어와 같다 ③ 렌더링 오류가 나면 안내와 다시 시도할 방법을 보여 준다. 모달은 UX-04의 공용 모달에서 고친다 | `frontend/index.html:2`, `frontend/src/shared/layout/Header.tsx`, `frontend/src/app/App.tsx` | #112 (실행 확인, ③은 소스 확인) |
+| UX-04 | P2 | 대기 | 알림과 확인에 브라우저 기본 창을 쓴다(`alert` 95곳, `confirm` 7곳). 완료 조건: ① 입력 오류는 입력 칸 옆에, 그 밖의 결과는 공용 알림으로 보여 준다 ② 확인 창은 공용 `Modal`을 쓰고, 초점 이동과 Escape 닫기를 지원한다 ③ `src`에 `alert`와 `confirm` 호출이 없다 | `frontend/src/shared/ui/Modal.tsx`, `frontend/src/features/chat/ChatRoom.tsx`, `frontend/src/features/marketplace/PostWrite.tsx` | #112 (소스 확인) |
+| UX-05 | P2 | 대기 | 디자인 값과 부품이 화면마다 다르다. 색상 값이 241가지이고 `ModalOverlay`를 9번 따로 정의했다. 공용 `Modal`은 마이페이지만 쓴다. `--border`, `--text`, `--transition`처럼 정의하지 않은 CSS 변수도 쓴다. 완료 조건: ① 색상은 `GlobalStyles`의 변수만 쓴다 ② 버튼·입력·모달은 `shared/ui`의 부품을 쓴다 ③ 정의하지 않은 CSS 변수가 없다. FE-06과 함께 기능 폴더 단위 PR로 나눈다 | `frontend/src/app/GlobalStyles.ts`, `frontend/src/shared/ui/` | #112 (소스 확인) |
 
 ## 백엔드·운영 (BE, OPS)
 
