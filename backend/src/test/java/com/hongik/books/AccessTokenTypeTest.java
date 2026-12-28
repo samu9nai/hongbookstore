@@ -25,12 +25,17 @@ import java.time.Instant;
 import java.util.Date;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * REST API와 알림 구독이 access 토큰만 받는지 확인한다(SEC-07, #109).
+ * REST API, 알림 구독, 로그아웃이 access 토큰만 받는지 확인한다(SEC-07, #109).
  * 실시간 채팅(STOMP) 연결은 ChatStompAccessTest가 확인한다.
  */
 @SpringBootTest
@@ -40,6 +45,7 @@ class AccessTokenTypeTest {
 
     private static final String API = "/api/my/profile";
     private static final String STREAM = "/api/notifications/stream";
+    private static final String LOGOUT = "/api/auth/logout";
 
     @Autowired WebApplicationContext context;
     @Autowired UserRepository userRepository;
@@ -87,5 +93,7 @@ class AccessTokenTypeTest {
         mvc.perform(get(API).header("Authorization", "Bearer " + token)).andExpect(status().isFound());
         mvc.perform(get(STREAM).param("token", token)).andExpect(status().isUnauthorized());
         assertThat(emitterRepository.get(user.getId())).isEmpty();
+        mvc.perform(post(LOGOUT).header("Authorization", "Bearer " + token)).andExpect(status().isBadRequest());
+        verify(jwtTokenRedisRepository, never()).set(anyString(), anyString(), anyLong());
     }
 }
