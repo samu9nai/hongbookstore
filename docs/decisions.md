@@ -35,8 +35,10 @@
 | D-S | 2026-10-22 | Node를 26.12.1로 올린다. 26.x가 2026-10-28에 Active LTS가 되면 그 라인의 패치를 따라간다. D-G의 Node 버전을 대체한다 | Node.js 2026-10-21 보안 릴리스의 CVE 10건 가운데 8건이 24.21.0에 해당한다. 24.x는 2026-10-20에 Maintenance 단계로 넘어갔다. 사용자가 24.22.1 대신 다음 LTS 라인인 26을 골랐다. Node 25부터 corepack이 빠져 pnpm은 `npm install -g corepack`으로 설치한 corepack이나 CI의 `pnpm/action-setup`으로 준비한다(SEC-16, #73) |
 | D-T | 2026-10-22 | PR은 `Squash and merge`로 병합한다. `main`에는 PR 하나가 커밋 하나로 남고, 커밋 제목은 PR 제목(`[Type] 한글 설명 (#PR)`)이 된다. D-I를 대체한다. PR 안의 커밋은 리뷰하기 쉽게 계속 목적별로 나눈다. 일괄 서식 변경은 PR 하나로 따로 만들고 병합된 squash 커밋의 해시를 `.git-blame-ignore-revs`에 적는다. 다른 PR 위에 쌓은 PR은 아래 PR이 병합되면 `main` 위로 rebase한다 | 사용자가 #72·#74를 squash로 병합한 뒤 앞으로도 squash를 쓰기로 정했다. `main`의 이력이 PR 단위로 읽힌다. squash 커밋은 PR 브랜치의 커밋을 조상으로 갖지 않아서 쌓은 PR과 서식 커밋의 처리 방식을 함께 바꾼다(#75) |
 | D-U | 2026-10-22 | Spring Boot를 3.5.10에서 4.1로 올린다. 3.5.16 패치 단계는 건너뛴다. Boot 4.1이 관리하는 라이브러리에 공개 취약점이 남으면 같은 minor 안의 패치 버전으로만 덮어쓰고, 다음 Boot 패치가 따라잡으면 덮어쓰기를 지운다 | 3.5의 OSS 지원이 2026-06-30에 끝났다. 3.5.16과 Tomcat·Netty·Jackson 덮어쓰기로도 Spring Framework 6.2의 critical 3건이 남고, 이 3건은 7.x에서만 고쳐진다. 4.0은 OSS 지원이 2026-12-31에 끝난다. 사용자가 회귀 테스트가 적다는 위험을 알고 4.1 전환을 골랐다(OPS-08, SEC-15, #77) |
-| D-V | 2026-10-22 | toxic-filter는 기존 저장소 [HongikBookStore/toxic-filter](https://github.com/HongikBookStore/toxic-filter)를 그대로 옮기지 않는다. 이 리팩토링의 목적에 맞게 개편해서 이 저장소의 `toxic-filter/`로 들여온다. 기존 코드·모델을 일부 재사용할지 처음부터 새로 만들지는 개편 작업(MOD-06)에서 정한다. 들여오기 전까지는 기존 저장소의 서비스를 쓴다. D-F의 toxic-filter 부분을 구체화한다 | 사용자가 정했다. 이 프로젝트는 과거 코드의 결함을 리팩토링으로 고치는 포트폴리오다(D-06). 기존 서비스에는 MOD-03 ~ MOD-05의 결함(검사 누락, 응답 계약, 모델 아티팩트 없음)이 있다(#79) |
+| D-V | 2026-10-22 | toxic-filter는 기존 저장소 [HongikBookStore/toxic-filter](https://github.com/HongikBookStore/toxic-filter)를 그대로 옮기지 않는다. 이 리팩토링의 목적에 맞게 개편해서 이 저장소의 `toxic-filter/`로 들여온다. 기존 코드·모델을 일부 재사용할지 처음부터 새로 만들지는 개편 작업(MOD-06)에서 정한다. 들여오기 전까지는 기존 저장소의 서비스를 쓴다(이 부분은 대체됨: D-08). D-F의 toxic-filter 부분을 구체화한다 | 사용자가 정했다. 이 프로젝트는 과거 코드의 결함을 리팩토링으로 고치는 포트폴리오다(D-06). 기존 서비스에는 MOD-03 ~ MOD-05의 결함(검사 누락, 응답 계약, 모델 아티팩트 없음)이 있다(#79) |
 | D-07 | 2026-12-21 | `PUT /api/users/{userId}`와 `DELETE /api/users/{userId}`, 그리고 호출처가 없는 `UserService.deleteUser`를 제거한다. `GET /api/users/{userId}`는 공개 프로필용 DTO로 분리해 `email`·`univEmail`을 제외한다 | 본인 수정(`PATCH /api/my/profile`)과 탈퇴(`POST /api/my/deactivate`)가 이미 따로 있고, 프론트엔드에 두 API의 호출처가 없다. `deleteUser`는 외래키 참조를 고려하지 않는 하드 삭제이며 관리자 UI도 없어 쓰지 않는 공격 표면을 없앤다(SEC-01, #89) |
+| D-03 | 2026-12-29 | access·refresh 토큰을 모두 HttpOnly 쿠키에 저장한다. `SameSite=Lax`와 허용 출처(Origin) 검사로 CSRF를 막는다. 원본처럼 사이트가 다른 구성(`vercel.app` ↔ `run.app`)으로 다시 배포하려면 프론트엔드와 백엔드가 공통 도메인을 써야 한다 | 이 저장소는 로컬에서만 실행하고(D-06), `localhost:5173`과 `localhost:8080`은 같은 사이트라 `Lax` 쿠키를 보낼 수 있다. 스크립트가 토큰을 읽을 수 없고, 로그인 URL과 알림 구독 URL에서 토큰을 뺄 수 있다. `localStorage` 유지는 프론트엔드 수정이 적지만 이 문제들이 남는다(SEC-06, SEC-07, #109, #110) |
+| D-08 | 2026-12-29 | toxic-filter를 들여오기 전까지 유해 표현 검사를 기본으로 끈다. 검사 서버 주소를 설정한 경우에만 켠다. D-V의 "들여오기 전까지는 기존 저장소의 서비스를 쓴다"를 대체한다 | 지금 기본값은 로컬에서 쓴 글과 채팅을 원본 프로젝트의 Cloud Run으로 보낸다. 이 저장소는 로컬에서만 실행한다(D-06). 주소를 설정하지 않으면 로컬에서는 비속어를 거르지 않는다(MOD-07, #109) |
 
 ## 확인이 필요한 제안
 
@@ -49,6 +51,5 @@ FE-11의 제안 3건은 FE-11이 끝나(#69) 지웠다. 내용은 이 문서의 
 |---|---|---|---|
 | D-01 | 누가 거래를 완료할 수 있는가? | 판매자만 / 판매자·구매자 모두 / 양측 모두 확인해야 완료 | TXN-02 |
 | D-02 | 한 채팅방에 진행 중인 예약을 몇 개까지 허용하는가? | 1개만 허용(DB 제약 또는 상태 조건) / 재요청하면 기존 예약을 갱신 | TXN-03 |
-| D-03 | 인증 토큰을 어디에 저장하는가? | HttpOnly 쿠키(같은 사이트 구성과 CSRF 대책 필요) / localStorage 유지(access 토큰 수명 단축과 refresh 회전 필요) | SEC-06, SEC-07 |
 | D-04 | 유해 표현 검사를 할 수 없을 때 게시를 허용하는가? | 필드별로 정한다. 예: BLOCK 필드(채팅·장소 리뷰)는 거부, WARN 필드(판매글 본문)는 허용 | MOD-02 |
-| D-05 | toxic-filter 모델을 유지·재학습·교체할 것인가? | 평가 결과를 본 뒤 정한다. 평가에 필요한 아티팩트는 [Claude 검토 6절](reviews/2026-10-03-claude-review.md#6-toxic-filter-모델-판단-전에-확보할-것) 참고 | MOD-05 |
+| D-05 | toxic-filter 모델을 유지·재학습·교체할 것인가? | 평가 결과를 본 뒤 정한다. 평가에 필요한 아티팩트는 [Claude 검토 6절](reviews/2026-10-03-claude-review.md#6-toxic-filter-모델-판단-전에-확보할-것) 참고. 아티팩트 확보(MOD-05)를 먼저 한다 | MOD-06 |

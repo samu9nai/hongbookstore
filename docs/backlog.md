@@ -20,14 +20,21 @@
 
 ## 다음 작업 순서 (제안)
 
-1. **SEC-06, SEC-07**: 토큰 구조를 다시 설계한다. D-03 결정이 필요하다.
+1. **SEC-07**: access·refresh 토큰의 종류를 구분한다.
+2. **OPS-12, MOD-07**: 로컬에서 전체 서비스를 실행할 수 있게 하고, 입력한 글이 외부 서버로 나가지 않게 한다. SEC-06의 브라우저 검증에 OPS-12가 필요하다.
+3. **FE-03**: API 호출을 공통 클라이언트로 통일한다. 401 재발급을 한 곳에서 처리하려면 SEC-06보다 먼저 끝내야 한다.
+4. **SEC-06**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03).
+5. **OPS-01**: 마이그레이션 도구를 넣는다. SEC-08과 TXN-03이 스키마를 바꿀 수 있으므로 먼저 끝낸다.
+6. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
+7. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. D-01, D-02 결정이 필요하다.
+8. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
 
 ## 보안 (SEC)
 
 | ID | 우선 | 상태 | 문제 | 위치 | 출처 |
 |---|---|---|---|---|---|
-| SEC-06 | P1 | 대기 | 로그인 성공 시 access·refresh 토큰을 URL 쿼리로 전달하고 프론트가 localStorage에 저장한다 | `security/oauth/handler/OAuth2LoginSuccessHandler.java:52` | C-6, H-02 |
-| SEC-07 | P1 | 대기 | access·refresh 토큰의 형식이 같아 refresh 토큰으로 일반 API를 호출할 수 있다. 재발급 API가 없다 | `auth/jwt/JwtTokenProvider.java:48` | C-7, H-02 |
+| SEC-06 | P1 | 대기 (#110) | 로그인 성공 시 access·refresh 토큰을 URL 쿼리로 전달하고 프론트가 localStorage에 저장한다. 재발급 API가 없고, 로그아웃이 refresh 토큰을 폐기하지 않는다. HttpOnly 쿠키로 옮긴다(D-03) | `security/oauth/handler/OAuth2LoginSuccessHandler.java:52` | C-6, H-02 |
+| SEC-07 | P1 | 진행 (#109) | access·refresh 토큰의 형식이 같아 refresh 토큰으로 일반 API를 호출할 수 있다 | `auth/jwt/JwtTokenProvider.java:48` | C-7, H-02 |
 | SEC-08 | P1 | 대기 | 소셜 계정을 이메일만으로 합친다. provider·providerId를 저장하지 않고, Kakao의 이메일 인증 여부를 확인하지 않는다 | `security/oauth/CustomOAuth2UserService.java:66` | C-9 |
 | SEC-10 | P1 | 대기 | 업로드 파일의 확장자와 Content-Type을 클라이언트 값 그대로 저장한다. GCS 구현은 #72에서 지웠다 | `common/util/LocalStorageUtil.java:38` | C-10 |
 | SEC-11 | P2 | 대기 | 외부 지도 API 프록시(`/api/naver/**`, `/api/directions/**`)를 로그인 없이 호출할 수 있어 API 쿼터를 소모시킬 수 있다 | `config/SecurityConfig.java` | C-11 |
@@ -54,8 +61,9 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | MOD-02 | P1 | 대기 | 검사 실패(시간 초과·인증 오류·모델 오류)를 "비속어 아님"과 같은 허용으로 처리한다. 클라이언트 제한 시간 70초가 Cloud Run 요청 제한 60초보다 길고, 채팅 전송 스레드를 막는다 | `moderation/toxic/ToxicFilterClient.java:39`, `:45` | C, T-02 | D-04 |
 | MOD-03 | P1 | 대기 | 완성형 한글이 없는 입력(자모 `ㅅㅂ`, 영어)을 모델에 넣지 않고 정상으로 판정한다 | toxic-filter `app.py` 114행 부근 | C, T-03 | |
 | MOD-04 | P2 | 대기 | 응답 계약: 판정값이 한국어 문자열이고, 백엔드가 기대하는 `flagged` 필드가 없다. health와 readiness가 섞여 있고 일부 잘못된 요청이 500을 돌려준다 | toxic-filter `app.py` | C, T-04, T-05 | |
-| MOD-05 | P2 | 대기 | 모델 아티팩트·학습 코드·평가 결과가 없어 품질을 검증할 수 없다. `gunicorn==22.0.0`의 알려진 취약점 여부를 확인해야 한다 | toxic-filter `Dockerfile`, `requirements-server.txt` | C, T-06 | D-05 |
+| MOD-05 | P2 | 대기 | 모델 아티팩트·학습 코드·평가 결과가 없어 품질을 검증할 수 없다. 평가 자료 확보는 D-05의 입력이므로 D-05보다 먼저 한다. `gunicorn==22.0.0`의 알려진 취약점 여부를 확인해야 한다 | toxic-filter `Dockerfile`, `requirements-server.txt` | C, T-06 | |
 | MOD-06 | P2 | 대기 | toxic-filter가 별도 저장소에 있다. 이 저장소의 `toxic-filter/`로 들여오되 그대로 옮기지 않고 리팩토링 목적에 맞게 개편한다. 기존 코드·모델을 일부 재사용할지 새로 만들지는 이 작업에서 정한다. MOD-03 ~ MOD-05를 함께 다룬다. 모델 유지·교체는 D-05가 정해야 한다 | `toxic-filter/` (새 경로) | D-F, D-V | D-05 |
+| MOD-07 | P1 | 대기 | 유해 표현 검사를 기본으로 켜 두고, 주소를 원본 프로젝트의 Cloud Run으로 고정했다. 로컬에서 쓴 글과 채팅이 외부 서버로 전송된다. README가 안내하는 `TOXIC_FILTER_API_KEY`는 설정에서 주석 처리돼 있어 쓰이지 않는다. 기본으로 끄고 주소를 설정한 경우에만 켠다(D-08) | `backend/src/main/resources/application.yml:189`, `moderation/toxic/ToxicFilterProperties.java:14` | #109 (소스 확인) | D-08 |
 
 ## 프론트엔드 (FE)
 
@@ -111,20 +119,24 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 |---|---|---|---|---|---|
 | BE-01 | P1 | 대기 | 닉네임 컬럼은 25자인데 가입 로직은 최대 50자로 만든다. 이메일 앞부분이 25자를 넘으면 가입이 실패한다 | `domain/user/domain/User.java:20`, `security/oauth/CustomOAuth2UserService.java:109` | C |
 | BE-02 | P3 | 대기 | README는 JWT 비밀값을 base64라고 설명하지만 코드는 문자열의 UTF-8 바이트를 그대로 쓴다 | `auth/jwt/JwtTokenProvider.java:34`, `README.md` | C |
-| BE-03 | P1 | 대기 | 백엔드 테스트는 `contextLoads`, API 응답 모양 회귀 테스트 6개(`ApiContractTest`, #78), 구해요 글·댓글 소유자 검사 7개(`WantedOwnershipTest`, #82), 채팅 REST 참가자 검사 5개(`ChatRoomAccessTest`, #84), 회원 API 접근·공개 필드 검사 6개(`UserApiAccessTest`, #90), 알림 구독 인증 검사 8개(`NotificationStreamAuthTest`, #100), 실시간 채팅 인증·참가자 검사 18개(`ChatStompAccessTest`, #102), 소셜 로그인 쿠키 검사 8개(`OAuth2LoginCookieTest`, #105), 허용 출처 검사 6개(`AllowedOriginsTest`, #106)다. 서비스 로직 테스트와 다른 도메인의 권한 검사 테스트는 부족하다. #78 리뷰가 제안한 보완: 응답 `Content-Type` 검사, 실제 알림 SSE 페이로드 검사 | `backend/src/test` | C, H-07, [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md), [PR #84 리뷰](reviews/2026-10-29-codex-pr84.md) |
+| BE-03 | P1 | 대기 | 판매글·찜 API의 권한 검사 테스트가 없다. 서비스 코드에는 소유자 검사가 있다. 완료 조건: ① 다른 회원이 판매글을 수정·삭제하거나 상태·이미지를 바꾸면 403이라는 테스트 ② 찜이 본인 것만 바뀐다는 테스트 ③ `ApiContractTest`에 응답 `Content-Type` 검사 추가(#78 리뷰 제안). 현재 테스트 목록은 [AGENTS.md](../AGENTS.md#검증-명령)에 있다. 다른 도메인은 BE-11, BE-12로 나눴고, 예약 로직 테스트는 TXN-01 ~ TXN-03에서 쓴다 | `domain/post/service/SalePostService.java:279`, `domain/post/service/PostLikeService.java:57` | C, H-07, [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md), [PR #84 리뷰](reviews/2026-10-29-codex-pr84.md) |
 | BE-04 | P3 | 대기 | 삭제한 로컬 이미지 URL을 다시 조회하면 404 대신 500을 반환한다. 포괄 예외 처리기가 `NoResourceFoundException`을 서버 오류로 바꾼다. PR #72의 기준 `11c8b6e`와 head `413fdee`에서 같은 MockMvc 검사로 재현했으며 #72의 회귀는 아니다 | `common/exception/GlobalExceptionHandler.java:115` | [PR #72 리뷰](reviews/2026-10-22-codex-pr72.md) (실행 확인) |
 | BE-06 | P3 | 대기 | 예약 API가 권한 검사 실패를 403이 아니라 400으로 돌려준다. 참가자 검사(`ensureParticipant`)와 역할 검사(구매자만 요청, 판매자만 수락)가 `IllegalArgumentException`을 일으키고, `GlobalExceptionHandler`가 이를 400으로 바꾼다. 클라이언트가 권한 거절과 잘못된 입력을 구분할 수 없다. `SecurityException`으로 바꾸면 응답 문구가 "권한이 없습니다." 하나로 바뀌므로, 화면이 서버 문구를 그대로 보여 주는지 함께 확인해야 한다 | `domain/chat/service/ChatReservationService.java:52`, `:92`, `:183`, `common/exception/GlobalExceptionHandler.java:50` | #83 (소스 확인) |
 | BE-07 | P3 | 대기 | 구해요 답글 작성이 부모 댓글이 같은 글에 속하는지, 글이 있는지 확인하지 않는다. 원댓글 작성도 글이 있는지 확인하지 않는다 | `domain/comment/service/WantedCommentService.java:93`, `:145` | [PR #82 리뷰](reviews/2026-10-29-claude-pr82.md) (소스 확인) |
 | BE-08 | P3 | 대기 | 쓰지 않는 코드와 낡은 주석. `WantedCommentService`의 `parseJwt()`·`JwtPayload`는 서명 검증 없이 JWT 페이로드를 디코딩한다(보안 불변식 3). 호출하는 곳은 없다. 같은 클래스의 `toxicFilterClient` 필드도 쓰지 않는다. CORS 설정 주석이 이제 쓰지 않는 `X-USER-ID` 헤더를 언급한다 | `domain/comment/service/WantedCommentService.java:35`, `:236`, `config/SecurityConfig.java:149` | [PR #82 리뷰](reviews/2026-10-29-claude-pr82.md) (소스 확인) |
 | BE-09 | P3 | 대기 | 구해요 글에 처음 댓글을 다는 사용자는 작성 응답의 `authorNickname`이 "익명"인데, 목록에서는 같은 댓글이 "익명2"처럼 번호를 받는다. 별칭을 저장하기 전에 계산해서 새 작성자의 번호를 찾지 못한다 | `domain/comment/service/WantedCommentService.java:220` | [PR #82 리뷰](reviews/2026-10-29-claude-pr82.md) (실행 확인) |
 | BE-10 | P3 | 대기 | `GET /api/posts`를 `sort` 없이 부르면 500이다. 기본 정렬 `@PageableDefault(sort = "createdAt,desc")`를 Spring이 `createdAt,desc`라는 필드 이름으로 읽는다. 목록·검색 화면은 `sort`를 보내 영향이 없다. 판매글 상세의 '판매자의 다른 책'은 `/api/posts/seller/{sellerId}`가 실패했을 때만 이 주소를 `sort` 없이 부른다. 검색 조건에 `sellerId`가 없으므로 정렬만 고치면 그때 다른 판매자의 글이 섞인다 | `domain/post/controller/SalePostController.java:41`, `frontend/src/features/marketplace/PostDetail.tsx:962` | #104 (500은 실행 확인, 화면은 소스 확인) |
-| OPS-01 | P2 | 대기 | 스키마 마이그레이션 도구가 없다 | `backend/src/main/resources/application.yml` | C, H-06 |
+| BE-11 | P2 | 대기 | 후기 API의 권한 검사 테스트가 없다(BE-03에서 나눔). 완료 조건: ① 다른 회원의 장소 후기를 지울 수 없다는 테스트 ② 거래 당사자만 상대를 평가할 수 있다는 테스트 | `domain/review/place/service/PlaceReviewService.java:106`, `domain/review/peer/service/PeerReviewService.java:48` | H-07 (소스 확인) |
+| BE-12 | P2 | 대기 | 내 위치·사용자 장소 분류·신고 API의 권한 검사 테스트가 없다(BE-03에서 나눔). 완료 조건: ① 다른 회원의 위치와 장소 분류를 조회·수정·삭제할 수 없다는 테스트 ② 신고 조회·삭제는 관리자만 할 수 있다는 테스트 | `domain/location/service/MyLocationService.java:63`, `domain/usercategory/service/UserCategoryService.java:43`, `config/SecurityConfig.java` | H-07 (소스 확인) |
+| BE-13 | P2 | 대기 | 서비스가 `ResponseStatusException`으로 알린 404·403이 500으로 나간다. 포괄 예외 처리기가 모두 서버 오류로 바꾼다. 없는 장소 분류와 없는 장소 후기를 삭제하는 요청에서 500을 확인했다. 원인이 BE-04와 같아 함께 고칠 수 있다 | `common/exception/GlobalExceptionHandler.java:127`, `domain/usercategory/service/UserCategoryService.java:57`, `domain/review/place/service/PlaceReviewService.java:108`, `domain/report/service/ReportService.java:97` | #109 (404는 실행 확인, 403은 소스 확인) |
+| OPS-01 | P1 | 대기 | 스키마 마이그레이션 도구가 없다. 스키마를 바꿀 수 있는 SEC-08, TXN-03보다 먼저 넣는다 | `backend/src/main/resources/application.yml` | C, H-06 |
 | OPS-02 | P2 | 대기 | DB 트랜잭션 안에서 외부 저장소에 업로드하고, 커밋 전에 알림을 보낸다 | `domain/post/service/SalePostService.java:41`, `:332`, `domain/chat/service/ChatReservationService.java` | H-06 |
 | OPS-03 | P2 | 대기 | STOMP simple broker와 SSE emitter가 프로세스 메모리에 있어 인스턴스 1개에서만 동작한다. 이 전제를 문서와 설정에 명시해야 한다 | `config/WebSocketConfig.java`, `domain/notification/sse/EmitterRepository.java` | H-06 |
 | OPS-05 | P2 | 대기 | WebClient 하나를 위해 webflux 전체를 쓴다. Boot 4.1에서 `spring-boot-starter-webclient`를 더했지만 webflux도 남아 있다(#78). macOS 전용 netty 의존성이 운영 빌드에 들어간다. `RestTemplate`에 제한 시간이 없다 | `backend/build.gradle.kts:36`, `:39`, `config/RestTemplateConfig.java` | C |
 | OPS-06 | P3 | 대기 | Vercel `rewrite`와 서버리스 프록시가 함께 있고, 프록시가 보내는 `x-edge-key`를 백엔드가 검증하지 않는다. Cloud Run 주소가 하드코딩돼 있다 | `frontend/vercel.json`, `frontend/api/[...path].js`, `backend/src/main/resources/application.yml:190` | C |
 | OPS-07 | P3 | 대기 | 코드 위생: `DepartmentNormalizer` 중복, `weather/utill` 오타, `catch (Exception …)` 43곳(2026-10-22), 작업 지시용 주석 | 여러 곳 | C |
 | OPS-11 | P3 | 대기 | Boot 4.1 전환(#78)에서 동작에 필요한 것만 고치고 남긴 정리 작업이다. ① Jackson 2 databind를 직접 쓰는 4개 파일(`WantedCommentService`·`KmaClient`·`PlaceService`는 `new ObjectMapper()`를 만들고, `WeatherService`는 `KmaClient`가 돌려준 Jackson 2 `JsonNode`를 읽는다)과 Boot 4가 쓰지 않는 Jackson 2 모듈 의존성(`jackson-module-parameter-names`, `jackson-datatype-jsr310`) ② `build.gradle.kts`의 Tomcat·Jackson 버전 덮어쓰기(D-U). 다음 Boot 패치가 해당 보안 수정 이상을 관리하는지 확인한 뒤 줄별로 지운다. Renovate가 `extra[...]` 값을 올리지 못할 수 있다 ③ 4.1에서 새로 생긴 deprecated 경고: `ValueOperations.set(K,V,long,TimeUnit)`, Hibernate `@Check` ④ 테스트 로그의 `Serializing PageImpl instances as-is is not supported` 경고. `Page`를 그대로 응답하는 API(`/api/wanted` 등)의 JSON 계약을 정해야 한다 | `backend/build.gradle.kts`, `auth/jwt/JwtTokenRedisRepository.java:22`, `domain/post/domain/SalePost.java:26`, `domain/wanted/controller/WantedController.java:19` | #78 (실행 확인), [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md) |
+| OPS-12 | P1 | 대기 | 로컬에서 전체 서비스를 실행하는 방법이 갖춰지지 않았다. MySQL·Redis를 띄우는 compose 파일이 없고, 소셜 로그인 키가 없으면 로그인할 수 없다. 그래서 #90 ~ #105 리뷰가 실제 MySQL·Redis·OAuth 연동을 확인하지 못했다. D-06은 로컬 재현성을 우선한다. 완료 조건: ① 명령 하나로 MySQL·Redis를 띄운다 ② 소셜 로그인 키 없이 개발 환경에서만 로그인할 수 있다 ③ README의 순서대로 로그인, 글쓰기, 채팅을 확인한다 | `README.md`, `backend/src/main/resources/application.yml` | #109 (소스 확인), D-06 |
 
 ## 문서 (DOC)
 
