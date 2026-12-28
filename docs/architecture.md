@@ -90,7 +90,7 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 2. `ToxicFilterClient`가 toxic-filter의 `POST /predict`를 부른다. 제한 시간은 70초다.
 3. 호출이 실패하면 **허용**(fail-open)으로 처리한다.
 
-알려진 결함: MOD-01 ~ MOD-05.
+알려진 결함: MOD-01 ~ MOD-05, MOD-07.
 
 ### 알림 (SSE)
 

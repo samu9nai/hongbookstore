@@ -22,7 +22,7 @@
 
 1. **OPS-12, MOD-07**: 로컬에서 전체 서비스를 실행할 수 있게 하고, 입력한 글이 외부 서버로 나가지 않게 한다. SEC-06의 브라우저 검증에 OPS-12가 필요하다.
 2. **FE-03**: API 호출을 공통 클라이언트로 통일한다. 401 재발급을 한 곳에서 처리하려면 SEC-06보다 먼저 끝내야 한다.
-3. **SEC-06**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03).
+3. **SEC-06**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03). 알림 구독 코드를 함께 고치므로 FE-32를 같이 또는 바로 다음에 정리한다.
 4. **OPS-01**: 마이그레이션 도구를 넣는다. SEC-08과 TXN-03이 스키마를 바꿀 수 있으므로 먼저 끝낸다.
 5. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
 6. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. D-01, D-02 결정이 필요하다.
@@ -61,7 +61,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | MOD-04 | P2 | 대기 | 응답 계약: 판정값이 한국어 문자열이고, 백엔드가 기대하는 `flagged` 필드가 없다. health와 readiness가 섞여 있고 일부 잘못된 요청이 500을 돌려준다 | toxic-filter `app.py` | C, T-04, T-05 | |
 | MOD-05 | P2 | 대기 | 모델 아티팩트·학습 코드·평가 결과가 없어 품질을 검증할 수 없다. 평가 자료 확보는 D-05의 입력이므로 D-05보다 먼저 한다. `gunicorn==22.0.0`의 알려진 취약점 여부를 확인해야 한다 | toxic-filter `Dockerfile`, `requirements-server.txt` | C, T-06 | |
 | MOD-06 | P2 | 대기 | toxic-filter가 별도 저장소에 있다. 이 저장소의 `toxic-filter/`로 들여오되 그대로 옮기지 않고 리팩토링 목적에 맞게 개편한다. 기존 코드·모델을 일부 재사용할지 새로 만들지는 이 작업에서 정한다. MOD-03 ~ MOD-05를 함께 다룬다. 모델 유지·교체는 D-05가 정해야 한다 | `toxic-filter/` (새 경로) | D-F, D-V | D-05 |
-| MOD-07 | P1 | 대기 | 유해 표현 검사를 기본으로 켜 두고, 주소를 원본 프로젝트의 Cloud Run으로 고정했다. 로컬에서 쓴 글과 채팅이 외부 서버로 전송된다. README가 안내하는 `TOXIC_FILTER_API_KEY`는 설정에서 주석 처리돼 있어 쓰이지 않는다. 기본으로 끄고 주소를 설정한 경우에만 켠다(D-08) | `backend/src/main/resources/application.yml:189`, `moderation/toxic/ToxicFilterProperties.java:14` | #109 (소스 확인) | D-08 |
+| MOD-07 | P1 | 대기 | 유해 표현 검사를 기본으로 켜 두고, 주소를 원본 프로젝트의 Cloud Run으로 고정했다. 로컬에서 쓴 글과 채팅이 외부 서버로 전송된다. README가 안내하는 `TOXIC_FILTER_API_KEY`는 설정에서 주석 처리돼 있어 쓰이지 않는다. 기본으로 끄고 주소를 설정한 경우에만 켠다(D-08) | `backend/src/main/resources/application.yml:189`, `moderation/toxic/ToxicFilterProperties.java:13` | #109 (소스 확인) | D-08 |
 
 ## 프론트엔드 (FE)
 
@@ -124,8 +124,8 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | BE-08 | P3 | 대기 | 쓰지 않는 코드와 낡은 주석. `WantedCommentService`의 `parseJwt()`·`JwtPayload`는 서명 검증 없이 JWT 페이로드를 디코딩한다(보안 불변식 3). 호출하는 곳은 없다. 같은 클래스의 `toxicFilterClient` 필드도 쓰지 않는다. CORS 설정 주석이 이제 쓰지 않는 `X-USER-ID` 헤더를 언급한다 | `domain/comment/service/WantedCommentService.java:35`, `:236`, `config/SecurityConfig.java:149` | [PR #82 리뷰](reviews/2026-10-29-claude-pr82.md) (소스 확인) |
 | BE-09 | P3 | 대기 | 구해요 글에 처음 댓글을 다는 사용자는 작성 응답의 `authorNickname`이 "익명"인데, 목록에서는 같은 댓글이 "익명2"처럼 번호를 받는다. 별칭을 저장하기 전에 계산해서 새 작성자의 번호를 찾지 못한다 | `domain/comment/service/WantedCommentService.java:220` | [PR #82 리뷰](reviews/2026-10-29-claude-pr82.md) (실행 확인) |
 | BE-10 | P3 | 대기 | `GET /api/posts`를 `sort` 없이 부르면 500이다. 기본 정렬 `@PageableDefault(sort = "createdAt,desc")`를 Spring이 `createdAt,desc`라는 필드 이름으로 읽는다. 목록·검색 화면은 `sort`를 보내 영향이 없다. 판매글 상세의 '판매자의 다른 책'은 `/api/posts/seller/{sellerId}`가 실패했을 때만 이 주소를 `sort` 없이 부른다. 검색 조건에 `sellerId`가 없으므로 정렬만 고치면 그때 다른 판매자의 글이 섞인다 | `domain/post/controller/SalePostController.java:41`, `frontend/src/features/marketplace/PostDetail.tsx:962` | #104 (500은 실행 확인, 화면은 소스 확인) |
-| BE-11 | P2 | 대기 | 후기 API의 권한 검사 테스트가 없다(BE-03에서 나눔). 완료 조건: ① 다른 회원의 장소 후기를 지울 수 없다는 테스트 ② 거래 당사자만 상대를 평가할 수 있다는 테스트 | `domain/review/place/service/PlaceReviewService.java:106`, `domain/review/peer/service/PeerReviewService.java:48` | H-07 (소스 확인) |
-| BE-12 | P2 | 대기 | 내 위치·사용자 장소 분류·신고 API의 권한 검사 테스트가 없다(BE-03에서 나눔). 완료 조건: ① 다른 회원의 위치와 장소 분류를 조회·수정·삭제할 수 없다는 테스트 ② 신고 조회·삭제는 관리자만 할 수 있다는 테스트 | `domain/location/service/MyLocationService.java:63`, `domain/usercategory/service/UserCategoryService.java:43`, `config/SecurityConfig.java` | H-07 (소스 확인) |
+| BE-11 | P2 | 대기 | 후기 API의 권한 검사 테스트가 없다(BE-03에서 나눔). 완료 조건: ① 다른 회원의 장소 후기를 지울 수 없다는 테스트 ② 거래 당사자만 상대를 평가할 수 있다는 테스트. 403을 확인하려면 BE-13을 먼저 고친다 | `domain/review/place/service/PlaceReviewService.java:106`, `domain/review/peer/service/PeerReviewService.java:48` | H-07 (소스 확인) |
+| BE-12 | P2 | 대기 | 내 위치·사용자 장소 분류·신고 API의 권한 검사 테스트가 없다(BE-03에서 나눔). 완료 조건: ① 다른 회원의 위치와 장소 분류를 조회·수정·삭제할 수 없다는 테스트 ② 신고 조회는 관리자만 할 수 있다는 테스트. 신고 삭제는 `SecurityConfig`에 규칙만 있고 API가 없다. 403·404를 확인하려면 BE-13을 먼저 고친다 | `domain/location/service/MyLocationService.java:63`, `domain/usercategory/service/UserCategoryService.java:43`, `config/SecurityConfig.java` | H-07 (소스 확인) |
 | BE-13 | P2 | 대기 | 서비스가 `ResponseStatusException`으로 알린 404·403이 500으로 나간다. 포괄 예외 처리기가 모두 서버 오류로 바꾼다. 없는 장소 분류와 없는 장소 후기를 삭제하는 요청에서 500을 확인했다. 원인이 BE-04와 같아 함께 고칠 수 있다 | `common/exception/GlobalExceptionHandler.java:127`, `domain/usercategory/service/UserCategoryService.java:57`, `domain/review/place/service/PlaceReviewService.java:108`, `domain/report/service/ReportService.java:97` | #109 (404는 실행 확인, 403은 소스 확인) |
 | OPS-01 | P1 | 대기 | 스키마 마이그레이션 도구가 없다. 스키마를 바꿀 수 있는 SEC-08, TXN-03보다 먼저 넣는다 | `backend/src/main/resources/application.yml` | C, H-06 |
 | OPS-02 | P2 | 대기 | DB 트랜잭션 안에서 외부 저장소에 업로드하고, 커밋 전에 알림을 보낸다 | `domain/post/service/SalePostService.java:41`, `:332`, `domain/chat/service/ChatReservationService.java` | H-06 |
