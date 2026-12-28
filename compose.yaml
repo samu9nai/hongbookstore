@@ -1,0 +1,35 @@
+# 로컬 실행용 MySQL과 Redis. `docker compose up -d --wait`로 띄운다.
+# 이 컴퓨터에서만 접속할 수 있게 127.0.0.1에만 연다. 계정은 로컬 전용이다.
+name: hongbookstore
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: hongbookstore
+      MYSQL_USER: hongik
+      MYSQL_PASSWORD: hongik
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # 초기화 중에 뜨는 임시 서버는 TCP를 받지 않는다. 127.0.0.1로 확인해야 준비된 서버를 구분한다
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" \"$$MYSQL_DATABASE\" -e 'SELECT 1'"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  mysql-data:
