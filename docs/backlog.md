@@ -20,21 +20,19 @@
 
 ## 다음 작업 순서 (제안)
 
-1. **SEC-07**: access·refresh 토큰의 종류를 구분한다.
-2. **OPS-12, MOD-07**: 로컬에서 전체 서비스를 실행할 수 있게 하고, 입력한 글이 외부 서버로 나가지 않게 한다. SEC-06의 브라우저 검증에 OPS-12가 필요하다.
-3. **FE-03**: API 호출을 공통 클라이언트로 통일한다. 401 재발급을 한 곳에서 처리하려면 SEC-06보다 먼저 끝내야 한다.
-4. **SEC-06**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03).
-5. **OPS-01**: 마이그레이션 도구를 넣는다. SEC-08과 TXN-03이 스키마를 바꿀 수 있으므로 먼저 끝낸다.
-6. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
-7. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. D-01, D-02 결정이 필요하다.
-8. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
+1. **OPS-12, MOD-07**: 로컬에서 전체 서비스를 실행할 수 있게 하고, 입력한 글이 외부 서버로 나가지 않게 한다. SEC-06의 브라우저 검증에 OPS-12가 필요하다.
+2. **FE-03**: API 호출을 공통 클라이언트로 통일한다. 401 재발급을 한 곳에서 처리하려면 SEC-06보다 먼저 끝내야 한다.
+3. **SEC-06**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03).
+4. **OPS-01**: 마이그레이션 도구를 넣는다. SEC-08과 TXN-03이 스키마를 바꿀 수 있으므로 먼저 끝낸다.
+5. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
+6. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. D-01, D-02 결정이 필요하다.
+7. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
 
 ## 보안 (SEC)
 
 | ID | 우선 | 상태 | 문제 | 위치 | 출처 |
 |---|---|---|---|---|---|
 | SEC-06 | P1 | 대기 (#110) | 로그인 성공 시 access·refresh 토큰을 URL 쿼리로 전달하고 프론트가 localStorage에 저장한다. 재발급 API가 없고, 로그아웃이 refresh 토큰을 폐기하지 않는다. HttpOnly 쿠키로 옮긴다(D-03) | `security/oauth/handler/OAuth2LoginSuccessHandler.java:52` | C-6, H-02 |
-| SEC-07 | P1 | 진행 (#109) | access·refresh 토큰의 형식이 같아 refresh 토큰으로 일반 API를 호출할 수 있다 | `auth/jwt/JwtTokenProvider.java:48` | C-7, H-02 |
 | SEC-08 | P1 | 대기 | 소셜 계정을 이메일만으로 합친다. provider·providerId를 저장하지 않고, Kakao의 이메일 인증 여부를 확인하지 않는다 | `security/oauth/CustomOAuth2UserService.java:66` | C-9 |
 | SEC-10 | P1 | 대기 | 업로드 파일의 확장자와 Content-Type을 클라이언트 값 그대로 저장한다. GCS 구현은 #72에서 지웠다 | `common/util/LocalStorageUtil.java:38` | C-10 |
 | SEC-11 | P2 | 대기 | 외부 지도 API 프록시(`/api/naver/**`, `/api/directions/**`)를 로그인 없이 호출할 수 있어 API 쿼터를 소모시킬 수 있다 | `config/SecurityConfig.java` | C-11 |
@@ -155,6 +153,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | SEC-03 | #100 | 알림 구독(SSE)이 `JwtAuthFilter`의 서명·만료·로그아웃·탈퇴 검사를 거친다. 인증하지 못하면 401이고 구독을 등록하지 않는다 | C-3, `NotificationStreamAuthTest` (#99) |
 | SEC-04 | #84, #102 | 채팅 REST API(#84)와 STOMP(#102)가 방 참가자를 확인한다. STOMP는 연결할 때 JWT를 검사하고, 발신자·수신자·판매글을 서버가 정한다. 허용한 주소만 구독·전송할 수 있다 | C-4, H-01, `ChatRoomAccessTest`, `ChatStompAccessTest` (#101) |
 | SEC-05 | #105 | OAuth 인가 요청 쿠키를 Java 역직렬화하지 않고 정해진 필드의 JSON으로 읽는다. 읽을 수 없는 쿠키는 로그인 실패로 처리한다 | C-5, `OAuth2LoginCookieTest` (#103) |
+| SEC-07 | #111 | 토큰에 `type` 클레임을 넣어 REST API·알림 구독·실시간 채팅 연결·로그아웃이 access 토큰만 받는다. 재발급 API는 SEC-06에서 만든다 | C-7, H-02, `AccessTokenTypeTest` (#109) |
 | SEC-09 | #106 | CORS와 WebSocket이 `ALLOWED_ORIGINS`에 적은 출처만 허용한다. `https://*.vercel.app` 고정값을 지웠다 | C-8, `AllowedOriginsTest` (#104) |
 | SEC-13 | #25 | 프론트 직접 의존성의 공개 취약점 49건을 패키지 제거(#23)와 Renovate 보안 PR로 고쳤다 | Renovate OSV 조회(#15) |
 | SEC-14 | #27 | 전이 의존성의 공개 취약점 26건을 lockfile 갱신만으로 고쳤다. `pnpm audit` 0건 | `pnpm audit` (#24) |
