@@ -20,6 +20,9 @@ import java.util.Date;
 @Component
 @Slf4j
 public class JwtTokenProvider {
+    private static final String TYPE_CLAIM = "type";
+    private static final String ACCESS = "access";
+    private static final String REFRESH = "refresh";
 
     private final SecretKey secretKey;
 
@@ -41,17 +44,17 @@ public class JwtTokenProvider {
      */
     // Access JWT 토큰을 생성
     public String createAccessToken(Long userId) {
-        return generateToken(userId.toString(), accessTokenValiditySeconds * 1000L);
+        return generateToken(userId.toString(), ACCESS, accessTokenValiditySeconds * 1000L);
     }
 
     // Refresh JWT 토큰을 생성
     public String createRefreshToken(Long userId) {
-        return generateToken(userId.toString(), refreshTokenValiditySeconds * 1000L);
+        return generateToken(userId.toString(), REFRESH, refreshTokenValiditySeconds * 1000L);
     }
 
-    // JWT 토큰의 유효성 검사
-    // 유효한 토큰일 경우 true, 그렇지 않으면 false 리턴
-    public boolean validateToken(String token) {
+    // access 토큰의 유효성 검사
+    // 유효한 access 토큰일 경우 true, refresh 토큰이거나 유효하지 않으면 false 리턴
+    public boolean validateAccessToken(String token) {
         if (token == null || token.trim().isEmpty()) {
             return false;
         }
@@ -59,6 +62,7 @@ public class JwtTokenProvider {
         try {
             Jwts.parser()
                     .verifyWith(secretKey)
+                    .require(TYPE_CLAIM, ACCESS)
                     .build()
                     .parseSignedClaims(token);
             return true;
@@ -120,12 +124,13 @@ public class JwtTokenProvider {
     }
 
     // JWT 토큰 생성
-    private String generateToken(String subject, long validityMilliseconds) {
+    private String generateToken(String subject, String type, long validityMilliseconds) {
         Date now = new Date();
         Date validity = new Date(now.getTime() + validityMilliseconds);
 
         return Jwts.builder()
                 .subject(subject)
+                .claim(TYPE_CLAIM, type)
                 .issuedAt(now)
                 .expiration(validity)
                 .signWith(this.secretKey)

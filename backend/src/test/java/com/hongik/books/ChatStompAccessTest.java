@@ -153,6 +153,11 @@ class ChatStompAccessTest {
     }
 
     @Test
+    void refresh_토큰으로_연결할_수_없다() {
+        assertConnectRejected(jwtTokenProvider.createRefreshToken(buyer.getId()));
+    }
+
+    @Test
     void 로그아웃한_토큰으로_연결할_수_없다(CapturedOutput output) {
         String loggedOut = jwtTokenProvider.createAccessToken(buyer.getId());
         when(jwtTokenRedisRepository.hasKey(loggedOut)).thenReturn(true);
@@ -299,6 +304,7 @@ class ChatStompAccessTest {
     private String token(String key, Instant expiration) {
         return Jwts.builder()
                 .subject(buyer.getId().toString())
+                .claim("type", "access")
                 .expiration(Date.from(expiration))
                 .signWith(Keys.hmacShaKeyFor(key.getBytes(StandardCharsets.UTF_8)))
                 .compact();

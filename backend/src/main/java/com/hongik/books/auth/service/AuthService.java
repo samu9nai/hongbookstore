@@ -19,7 +19,7 @@ public class AuthService {
      */
     public void logout(String accessToken) {
         // 토큰 유효성 검증
-        if (!jwtTokenProvider.validateToken(accessToken)) {
+        if (!jwtTokenProvider.validateAccessToken(accessToken)) {
             throw new IllegalArgumentException("유효하지 않은 토큰입니다.");
         }
 
