@@ -37,7 +37,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         try {
             // JWT 토큰 추출
-            if (token != null && jwtTokenProvider.validateToken(token)) {
+            if (token != null && jwtTokenProvider.validateAccessToken(token)) {
                 // Redis에 해당 토큰이 블랙리스트(로그아웃 또는 사용 완료)로 등록되어 있는지 확인
                 if (jwtTokenRedisRepository.hasKey(token)) {
                     response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "사용할 수 없는 토큰입니다.");

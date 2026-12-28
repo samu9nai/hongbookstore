@@ -54,7 +54,7 @@ public class StompAuthInterceptor implements ChannelInterceptor {
             throw new SecurityException("로그인이 필요합니다.");
         }
         String token = header.substring(7).trim();
-        if (!jwtTokenProvider.validateToken(token) || jwtTokenRedisRepository.hasKey(token)) {
+        if (!jwtTokenProvider.validateAccessToken(token) || jwtTokenRedisRepository.hasKey(token)) {
             throw new SecurityException("사용할 수 없는 토큰입니다.");
         }
         Long userId = jwtTokenProvider.getUserIdFromToken(token);

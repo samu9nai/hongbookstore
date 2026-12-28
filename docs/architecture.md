@@ -68,11 +68,11 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 2. 백엔드는 인가 요청을 JSON으로 쿠키(`oauth2_auth_request`)에 저장하고 provider로 보낸다.
 3. 콜백에서 `CustomOAuth2UserService`가 **이메일로** 회원을 찾거나 새로 만든다.
 4. `OAuth2LoginSuccessHandler`가 access·refresh 토큰을 만들어 `{FRONTEND_BASE_URL}/oauth/callback?accessToken=…&refreshToken=…`로 보낸다.
-5. 이후 요청은 `Authorization: Bearer` 헤더로 인증한다. `JwtAuthFilter`가 매 요청마다 회원을 DB에서 읽는다.
+5. 이후 요청은 `Authorization: Bearer` 헤더로 인증한다. `JwtAuthFilter`가 매 요청마다 회원을 DB에서 읽는다. 토큰의 `type` 클레임이 `access`일 때만 인증한다.
 
 권한은 `USER`(가입) → `STUDENT`(홍익대 메일 인증 완료) → `ADMIN` 순이다. 글쓰기 대부분은 `STUDENT` 이상이 필요하다.
 
-알려진 결함: SEC-06, SEC-07, SEC-08.
+알려진 결함: SEC-06, SEC-08.
 
 ### 채팅과 거래 예약
 
@@ -90,7 +90,7 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 2. `ToxicFilterClient`가 toxic-filter의 `POST /predict`를 부른다. 제한 시간은 70초다.
 3. 호출이 실패하면 **허용**(fail-open)으로 처리한다.
 
-알려진 결함: MOD-01 ~ MOD-05.
+알려진 결함: MOD-01 ~ MOD-05, MOD-07.
 
 ### 알림 (SSE)
 
