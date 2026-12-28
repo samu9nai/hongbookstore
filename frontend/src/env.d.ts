@@ -1,6 +1,8 @@
 // 앱에서 읽는 Vite 환경 변수와 브라우저 전역 값의 타입
 
 interface ImportMetaEnv {
+  /** 개발 서버(pnpm dev)에서만 true다 */
+  readonly DEV: boolean
   /** API 기본 경로. 없으면 '/api'를 쓴다 */
   readonly VITE_API_BASE?: string
   /** SSE 알림 스트림을 붙일 백엔드 오리진 */
