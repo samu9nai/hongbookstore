@@ -121,7 +121,8 @@ ALLOWED_ORIGINS=http://localhost:5173
 PORT=8080
 MANAGEMENT_PORT=8080
 
-# Toxic Filter (옵션)
+# Toxic Filter (옵션. 검사 서버 주소를 적은 경우에만 글과 채팅을 그 서버로 보내 검사한다)
+TOXIC_FILTER_BASE_URL=
 TOXIC_FILTER_API_KEY=
 ```
 
