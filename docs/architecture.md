@@ -106,4 +106,10 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 
 - 백엔드: `backend/Dockerfile`로 이미지를 만들어 Cloud Run에 배포한다. 설정은 `deploy/cloudrun/`에 있다. 요청 제한 시간 60초, 최대 인스턴스 1개.
 - 프론트: Vercel. `vercel.json`이 `/api/*`를 Cloud Run 주소로 rewrite한다. `api/[...path].js` 서버리스 프록시도 함께 있다.
-- 스키마 마이그레이션 도구는 없다. 개발 프로필은 `ddl-auto: update`, 기본값은 `none`이다.
+- 스키마 마이그레이션 도구는 없다. `dev`와 `local` 프로필은 `ddl-auto: update`, 기본값은 `none`이다.
+
+## 로컬 실행
+
+`compose.yaml`이 MySQL과 Redis를 띄우고, `local` 프로필이 `dev` 설정에 로컬 기본값을 더한다. 외부 키와 `.env`가 필요 없다.
+`LocalLoginController`는 이 프로필에서만 테스트 회원의 로그인 API를 만든다(D-11). 토큰은 소셜 로그인과 같은 `OAuth2LoginSuccessHandler`가 넘긴다.
+유해 표현 검사는 끈다. 실행 순서는 [README](../README.md#로컬-실행)에 있다.
