@@ -50,7 +50,7 @@
 | 프론트 린트 | `pnpm lint` | **오류 2개, 경고 0개** (oxlint type-aware). 남은 2개는 Vercel 함수 `frontend/api/*.js`에 있다. 바꾼 파일의 오류·경고는 0건으로 만든다(D-L) |
 | 프론트 서식 | `pnpm format:check` | 통과 (Prettier) |
 | 프론트 단위 테스트 | `pnpm test:unit --run` | 통과. Vitest 테스트 7개. DOM이 필요한 테스트는 파일 첫 줄에 `// @vitest-environment jsdom`을 적는다 |
-| 프론트 e2e | `pnpm test:e2e` | 통과. Chromium 테스트 11개: 홈 화면과 로그인 화면 스모크 2개, 401 응답 처리 `api-auth.spec.ts` 2개, 모바일 본문 폭과 메뉴 이동 `mobile-layout.spec.ts` 6개, 판매글 상세의 책 상태 `post-detail.spec.ts` 1개. 백엔드 없이 가짜 API 응답으로 실행한다. 처음 한 번 `pnpm --filter @hongbookstore/frontend exec playwright install chromium`이 필요하다 |
+| 프론트 e2e | `pnpm test:e2e` | 통과. Chromium 테스트 12개: 홈 화면과 로그인 화면 스모크 2개, 401 응답 처리 `api-auth.spec.ts` 3개, 모바일 본문 폭과 메뉴 이동 `mobile-layout.spec.ts` 6개, 판매글 상세의 책 상태 `post-detail.spec.ts` 1개. 백엔드 없이 가짜 API 응답으로 실행한다. 처음 한 번 `pnpm --filter @hongbookstore/frontend exec playwright install chromium`이 필요하다 |
 
 - 커밋하면 pre-commit 훅이 스테이징한 프론트 파일에 oxlint `--fix`와 Prettier를 실행한다. 오류가 남으면 커밋을 막는다.
 - push하면 pre-push 훅이 `git lfs pre-push`를 실행한다. Husky가 `core.hooksPath`를 바꿔서 `.git/hooks`의 LFS 훅은 실행되지 않는다.

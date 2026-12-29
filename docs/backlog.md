@@ -32,7 +32,7 @@
 
 | ID | 우선 | 상태 | 문제 | 위치 | 출처 |
 |---|---|---|---|---|---|
-| SEC-06 | P1 | 대기 (#110) | 로그인 성공 시 access·refresh 토큰을 URL 쿼리로 전달하고 프론트가 localStorage에 저장한다. 재발급 API가 없고, 로그아웃이 refresh 토큰을 폐기하지 않는다. HttpOnly 쿠키로 옮긴다(D-03) | `security/oauth/handler/OAuth2LoginSuccessHandler.java:52` | C-6, H-02 |
+| SEC-06 | P1 | 대기 (#110) | 로그인 성공 시 access·refresh 토큰을 URL 쿼리로 전달하고 프론트가 localStorage에 저장한다. 재발급 API가 없고, 로그아웃이 refresh 토큰을 폐기하지 않는다. HttpOnly 쿠키로 옮긴다(D-03). `client.ts`는 요청에 `Authorization` 헤더가 있을 때만 401을 로그아웃으로 처리하므로 이 조건도 함께 바꾼다([PR #128 리뷰](reviews/2026-12-29-gemini-pr128.md)) | `security/oauth/handler/OAuth2LoginSuccessHandler.java:52` | C-6, H-02 |
 | SEC-08 | P1 | 대기 | 소셜 계정을 이메일만으로 합친다. provider·providerId를 저장하지 않고, Kakao의 이메일 인증 여부를 확인하지 않는다 | `security/oauth/CustomOAuth2UserService.java:66` | C-9 |
 | SEC-10 | P1 | 대기 | 업로드 파일의 확장자와 Content-Type을 클라이언트 값 그대로 저장한다. GCS 구현은 #72에서 지웠다 | `common/util/LocalStorageUtil.java:38` | C-10 |
 | SEC-11 | P2 | 대기 | 외부 지도 API 프록시(`/api/naver/**`, `/api/directions/**`)를 로그인 없이 호출할 수 있어 API 쿼터를 소모시킬 수 있다 | `config/SecurityConfig.java` | C-11 |
