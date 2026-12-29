@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import api from '@/shared/api/client'
 import PlaceDetailModal from './PlaceDetailModal'
 
 const place = { id: 1, name: '테스트 장소', lat: 37.55, lng: 126.92 }
@@ -18,23 +19,21 @@ const props = {
 describe('PlaceDetailModal', () => {
   let container: HTMLDivElement
   let root: Root
+  const originalAdapter = api.defaults.adapter
 
   beforeEach(() => {
     ;(
       globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
     ).IS_REACT_ACT_ENVIRONMENT = true
     // 리뷰 목록 요청이 네트워크로 나가지 않게 빈 응답을 돌려준다
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() =>
-        Promise.resolve(
-          new Response(JSON.stringify([]), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' }
-          })
-        )
-      )
-    )
+    api.defaults.adapter = config =>
+      Promise.resolve({
+        data: [],
+        status: 200,
+        statusText: '',
+        headers: {},
+        config
+      })
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -43,7 +42,7 @@ describe('PlaceDetailModal', () => {
   afterEach(() => {
     act(() => root.unmount())
     container.remove()
-    vi.unstubAllGlobals()
+    api.defaults.adapter = originalAdapter
   })
 
   it('닫힌 상태로 렌더링한 뒤 열어도 Hook 순서 오류 없이 내용을 보여 준다', async () => {
