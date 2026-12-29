@@ -1,5 +1,6 @@
 package com.hongik.books.auth.jwt;
 
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
@@ -111,14 +112,19 @@ public class JwtTokenProvider {
         }
     }
 
-    // 토큰 만료 시간 계산 (로그아웃 시 Redis에 TTL 설정할 때 필요)
+    // 토큰의 남은 유효 시간(밀리초). Redis에 TTL을 설정할 때 쓴다. 이미 만료됐으면 0 이하다
     public long getExpiration(String token) {
-        Date expirationDate = Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload()
-                .getExpiration();
+        Date expirationDate;
+        try {
+            expirationDate = Jwts.parser()
+                    .verifyWith(secretKey)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload()
+                    .getExpiration();
+        } catch (ExpiredJwtException e) {
+            expirationDate = e.getClaims().getExpiration();
+        }
         long now = new Date().getTime();
         return expirationDate.getTime() - now;
     }

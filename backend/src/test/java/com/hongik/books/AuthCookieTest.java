@@ -21,6 +21,7 @@ import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +40,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -67,10 +69,10 @@ class AuthCookieTest {
     @Autowired WebApplicationContext context;
     @Autowired UserRepository userRepository;
     @Autowired DeactivatedUserRepository deactivatedUserRepository;
-    @Autowired JwtTokenProvider jwtTokenProvider;
     @Value("${jwt.secret}") String secret;
 
     @MockitoBean StringRedisTemplate redisTemplate;
+    @MockitoSpyBean JwtTokenProvider jwtTokenProvider;
 
     MockMvc mvc;
     User user;
@@ -219,6 +221,23 @@ class AuthCookieTest {
         mvc.perform(post(REFRESH).cookie(refresh).header("Origin", ALLOWED_ORIGIN)).andExpect(status().isNoContent());
     }
 
+    @Test
+    void 검증한_직후에_만료돼도_재발급은_401이고_로그아웃은_성공한다() throws Exception {
+        Cookie expired = new Cookie("refresh_token", Jwts.builder()
+                .subject(user.getId().toString())
+                .claim("type", "refresh")
+                .expiration(Date.from(Instant.now().minusSeconds(1)))
+                .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)))
+                .compact());
+        // 회원을 조회하는 동안 만료된 상황이다. 그 앞 단계는 통과한 것으로 둔다
+        doReturn(true).when(jwtTokenProvider).validateRefreshToken(expired.getValue());
+        doReturn(user.getId()).when(jwtTokenProvider).getUserIdFromToken(expired.getValue());
+
+        assertRefreshRejected(expired);
+        var response = mvc.perform(post(LOGOUT).cookie(expired)).andExpect(status().isOk()).andReturn().getResponse();
+        assertCookiesCleared(response.getHeaders("Set-Cookie"));
+    }
+
     private void assertRefreshRejected(Cookie token) throws Exception {
         mvc.perform(post(REFRESH).cookie(token)).andExpect(status().isUnauthorized());
     }
@@ -235,6 +254,10 @@ class AuthCookieTest {
         ValueOperations<String, String> values = mock(ValueOperations.class);
         when(redisTemplate.opsForValue()).thenReturn(values);
         when(redisTemplate.hasKey(anyString())).thenAnswer(call -> keys.contains(call.<String>getArgument(0)));
-        when(values.setIfAbsent(anyString(), anyString(), anyLong(), any())).thenAnswer(call -> keys.add(call.getArgument(0)));
+        when(values.setIfAbsent(anyString(), anyString(), anyLong(), any())).thenAnswer(call -> {
+            // 실제 Redis도 0 이하의 유효 시간을 거절한다
+            if (call.<Long>getArgument(2) <= 0) throw new IllegalArgumentException("invalid expire time");
+            return keys.add(call.getArgument(0));
+        });
     }
 }

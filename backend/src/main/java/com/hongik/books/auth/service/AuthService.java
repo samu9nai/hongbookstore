@@ -34,8 +34,9 @@ public class AuthService {
         if (!userRepository.existsById(userId) || deactivatedUserRepository.existsByUserId(userId)) {
             return Optional.empty();
         }
-        // 같은 토큰으로 동시에 요청해도 하나만 성공한다
-        if (!jwtTokenRedisRepository.setIfAbsent(refreshToken, "used", jwtTokenProvider.getExpiration(refreshToken))) {
+        // 위에서 검증한 뒤에 만료됐을 수 있다. 같은 토큰으로 동시에 요청해도 하나만 성공한다
+        long remaining = jwtTokenProvider.getExpiration(refreshToken);
+        if (remaining <= 0 || !jwtTokenRedisRepository.setIfAbsent(refreshToken, "used", remaining)) {
             return Optional.empty();
         }
         return Optional.of(issueTokens(userId));
@@ -54,6 +55,9 @@ public class AuthService {
     }
 
     private void revoke(String token) {
-        jwtTokenRedisRepository.setIfAbsent(token, "logout", jwtTokenProvider.getExpiration(token));
+        long remaining = jwtTokenProvider.getExpiration(token);
+        if (remaining > 0) {
+            jwtTokenRedisRepository.setIfAbsent(token, "logout", remaining);
+        }
     }
 }
