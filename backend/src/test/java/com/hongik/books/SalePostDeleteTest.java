@@ -26,10 +26,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -41,10 +43,12 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -168,6 +172,20 @@ class SalePostDeleteTest {
     }
 
     @Test
+    void 삭제한_판매글은_수정하거나_사진을_추가할_수_없다() throws Exception {
+        when(imageStorage.uploadImage(any(), any())).thenReturn("/uploads/post-images/new.png");
+        // 삭제하기 전에는 같은 요청이 성공한다
+        mvc.perform(editPost()).andExpect(status().isOk());
+        mvc.perform(addImage()).andExpect(status().isOk());
+
+        deletePost();
+
+        mvc.perform(editPost()).andExpect(status().isBadRequest());
+        mvc.perform(addImage()).andExpect(status().isBadRequest());
+        assertThat(imageUrlCount()).isZero();
+    }
+
+    @Test
     void 삭제를_저장한_뒤에만_사진_파일을_지운다() {
         transaction.executeWithoutResult(tx -> {
             salePostService.deleteSalePost(postId, seller.getId());
@@ -202,6 +220,18 @@ class SalePostDeleteTest {
 
     private void deletePost() throws Exception {
         mvc.perform(delete("/api/posts/{id}", postId).with(login(seller))).andExpect(status().isNoContent());
+    }
+
+    private MockHttpServletRequestBuilder editPost() {
+        return json(patch("/api/posts/{id}", postId), seller, """
+                {"postTitle":"새 제목","postContent":"새 본문","price":5000,
+                 "writingCondition":"HIGH","tearCondition":"HIGH","waterCondition":"HIGH"}""");
+    }
+
+    private RequestBuilder addImage() {
+        return multipart("/api/posts/{id}/images", postId)
+                .file(new MockMultipartFile("images", "new.png", MediaType.IMAGE_PNG_VALUE, new byte[]{1}))
+                .with(login(seller));
     }
 
     private Integer imageUrlCount() {
