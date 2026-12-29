@@ -164,6 +164,10 @@
       "condition": "状態確認",
       "conditionMessage": "本の状態を確認したいです"
     },
+    "connection": {
+      "reconnecting": "接続が切れました。再接続しています。",
+      "refused": "このチャットに接続できません。チャット一覧から開き直してください。"
+    },
     "profanityWarning": "不適切な表現が検出されました。メッセージをもう一度ご確認ください。",
     "profanityDetail": "検出された文: \"{{sentence}}\"（表現: '{{word}}'）",
     "profanityProbability": "AI 判定「{{level}}」・不適切である可能性 約 {{malicious}}%",

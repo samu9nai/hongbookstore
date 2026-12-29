@@ -159,6 +159,10 @@
       "condition": "Check Condition",
       "conditionMessage": "I want to check the book condition"
     },
+    "connection": {
+      "reconnecting": "Connection lost. Reconnecting…",
+      "refused": "Can't connect to this chat. Open it again from your chat list."
+    },
     "profanityWarning": "We detected wording that might be inappropriate. Please review your message.",
     "profanityDetail": "Flagged sentence: \"{{sentence}}\" (expression: '{{word}}').",
     "profanityProbability": "AI assessment '{{level}}' · about a {{malicious}}% chance of inappropriate language",
