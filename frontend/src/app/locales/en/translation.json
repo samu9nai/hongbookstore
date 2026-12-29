@@ -801,18 +801,12 @@
     },
     "bookCondition": {
       "title": "Book Condition",
-      "overallCondition": "📊 Overall Book Condition",
       "noteCondition": "Note Condition",
       "tearCondition": "Tear Condition",
       "waterCondition": "Water Damage",
       "excellent": "Excellent",
       "good": "Good",
-      "fair": "Fair",
-      "description": {
-        "excellent": "Overall condition assessment based on {{rate}}% discount. The book is in good condition.",
-        "good": "Overall condition assessment based on {{rate}}% discount. The book is in fair condition.",
-        "fair": "Overall condition assessment based on {{rate}}% discount. The book has some damage."
-      }
+      "fair": "Fair"
     },
     "seller": {
       "title": "Seller Information",

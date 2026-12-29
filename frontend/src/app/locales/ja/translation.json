@@ -790,18 +790,12 @@
     },
     "bookCondition": {
       "title": "本の状態",
-      "overallCondition": "📊 全体の本の状態",
       "noteCondition": "書き込み状態",
       "tearCondition": "破れ程度",
       "waterCondition": "水濡れ程度",
       "excellent": "上",
       "good": "中",
-      "fair": "下",
-      "description": {
-        "excellent": "{{rate}}%割引に基づく全体状態評価です。本は良好な状態です。",
-        "good": "{{rate}}%割引に基づく全体状態評価です。本は普通の状態です。",
-        "fair": "{{rate}}%割引に基づく全体状態評価です。本に一部損傷があります。"
-      }
+      "fair": "下"
     },
     "seller": {
       "title": "販売者情報",

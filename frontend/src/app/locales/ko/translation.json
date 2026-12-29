@@ -529,18 +529,12 @@
     },
     "bookCondition": {
       "title": "책 상태",
-      "overallCondition": "📊 전체 책 상태",
       "noteCondition": "필기 상태",
       "tearCondition": "찢어짐 정도",
       "waterCondition": "물흘림 정도",
       "excellent": "상",
       "good": "중",
-      "fair": "하",
-      "description": {
-        "excellent": "할인율 {{rate}}%에 따른 전체 상태 평가입니다. 책이 양호한 상태입니다.",
-        "good": "할인율 {{rate}}%에 따른 전체 상태 평가입니다. 책이 보통 상태입니다.",
-        "fair": "할인율 {{rate}}%에 따른 전체 상태 평가입니다. 책에 일부 손상이 있습니다."
-      }
+      "fair": "하"
     },
     "seller": {
       "title": "판매자 정보",
