@@ -60,7 +60,7 @@ HongBookStore는 **홍익대학교 학생 전용 중고 교재 거래 및 정보
 
 ### 시스템 구성
 - Frontend: React 19 + Vite, TypeScript, React Router, styled-components
-- Backend: Spring Boot 4.1 (Java 21), Spring Security, WebSocket(STOMP), JPA, WebFlux(WebClient)
+- Backend: Spring Boot 4.2 (Java 21), Spring Security, WebSocket(STOMP), JPA, WebFlux(WebClient)
 - Data: MySQL, Redis, Flyway
 - Storage: 로컬 파일 시스템(`./uploads`)
 - Monitoring: Spring Boot Actuator
@@ -136,7 +136,7 @@ VITE_NAVER_MAP_CLIENT_SECRET=
 ```
 
 ### 로컬 실행
-외부 서비스 키와 `.env` 없이 로그인, 글쓰기, 채팅을 실행할 수 있습니다. Docker, JDK 21, Node 26.12.1, pnpm 12.10.0이 필요합니다.
+외부 서비스 키와 `.env` 없이 로그인, 글쓰기, 채팅을 실행할 수 있습니다. Docker, JDK 21, Node 26.15.1, pnpm 12.10.0이 필요합니다.
 Node 25부터 corepack이 빠졌으므로 `npm install -g corepack`과 `corepack enable pnpm`을 먼저 실행하세요.
 
 1. 저장소 루트에서 MySQL과 Redis를 실행합니다.
