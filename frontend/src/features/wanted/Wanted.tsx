@@ -242,6 +242,7 @@ const Wanted = () => {
 
   // 최초 로드
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- 목록을 불러오는 동안 로딩 상태를 먼저 켠다
     void fetchWanted()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

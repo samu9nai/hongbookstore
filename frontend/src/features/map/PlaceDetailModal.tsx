@@ -949,6 +949,7 @@ const PlaceDetailModal = ({
   // ✅ 모달 열릴 때 리뷰 불러오기
   useEffect(() => {
     if (!isOpen || !place?.id) return
+    // oxlint-disable-next-line react/set-state-in-effect -- 리뷰 응답을 받은 뒤에만 상태를 바꾼다
     void fetchReviews()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, place?.id])
