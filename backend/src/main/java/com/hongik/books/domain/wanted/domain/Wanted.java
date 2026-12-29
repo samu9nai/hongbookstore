@@ -7,6 +7,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.Check;
 
 import jakarta.persistence.*;
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Getter
@@ -62,6 +63,12 @@ public class Wanted {
 
     @UpdateTimestamp
     private LocalDateTime updatedAt;
+
+    // 삭제한 시각. 신고가 참조하므로 행은 남긴다
+    private Instant deletedAt;
+
+    /** 행은 남기고 구해요 글을 숨긴다. */
+    public void delete() { this.deletedAt = Instant.now(); }
 
     public void update(String title, String author, String condition, int price,
                        String category, String department, String content) {

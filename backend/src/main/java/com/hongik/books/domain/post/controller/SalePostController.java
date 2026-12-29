@@ -4,6 +4,7 @@ import com.hongik.books.auth.dto.LoginUserDTO;
 import com.hongik.books.domain.post.dto.*;
 import com.hongik.books.domain.post.service.SalePostService;
 import com.hongik.books.domain.post.service.RecentlyViewedPostService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -52,8 +53,9 @@ public class SalePostController {
     @GetMapping("/{postId}")
     public ResponseEntity<SalePostDetailResponseDTO> getSalePost(
             @PathVariable Long postId,
-            @AuthenticationPrincipal LoginUserDTO loginUser) {
-        SalePostDetailResponseDTO response = salePostService.getSalePostById(postId);
+            @AuthenticationPrincipal LoginUserDTO loginUser,
+            HttpServletRequest request) {
+        SalePostDetailResponseDTO response = salePostService.getSalePostById(postId, request.isUserInRole("ADMIN"));
         // 로그인 사용자라면 최근 본 게시글 기록 (실패해도 본문 응답은 유지)
         if (loginUser != null) {
             try {

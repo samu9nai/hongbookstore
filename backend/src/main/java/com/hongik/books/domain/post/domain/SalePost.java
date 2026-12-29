@@ -191,11 +191,8 @@ public class SalePost {
 
     public void setBuyer(User buyer) { this.buyer = buyer; }
 
-    /** 판매글을 숨기고 첨부 이미지 기록을 지운다. */
-    public void delete() {
-        this.deletedAt = Instant.now();
-        this.postImages.clear();
-    }
+    /** 행은 남기고 판매글을 숨긴다. */
+    public void delete() { this.deletedAt = Instant.now(); }
 
     public boolean isDeleted() { return deletedAt != null; }
 

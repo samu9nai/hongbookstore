@@ -7,6 +7,8 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 
     boolean existsByReporter_IdAndSalePost_Id(Long reporterId, Long salePostId);
 
+    boolean existsBySalePost_Id(Long salePostId);
+
     boolean existsByReporter_IdAndWanted_Id(Long reporterId, Long wantedId);
 
     // ✅ 새로 추가: 신고자 × 채팅방 중복 여부

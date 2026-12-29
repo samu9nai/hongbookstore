@@ -9,6 +9,7 @@ import com.hongik.books.domain.post.domain.SalePost;
 import com.hongik.books.domain.post.dto.*;
 import com.hongik.books.domain.post.repository.PostSpecification;
 import com.hongik.books.domain.post.repository.SalePostRepository;
+import com.hongik.books.domain.report.repository.ReportRepository;
 import com.hongik.books.domain.user.domain.User;
 import com.hongik.books.domain.user.repository.UserRepository;
 import com.hongik.books.domain.book.domain.Category;
@@ -47,6 +48,7 @@ public class SalePostService {
     private final UserRepository userRepository;
     private final ImageStorage imageStorage;
     private final ChatRoomRepository chatRoomRepository;
+    private final ReportRepository reportRepository;
     private final com.hongik.books.moderation.toxic.ToxicFilterClient toxicFilterClient;
     private final ModerationService moderationService;
     private final ModerationPolicyProperties moderationPolicy;
@@ -173,10 +175,10 @@ public class SalePostService {
     }
 
     /**
-     * 특정 판매 게시글 상세 + 조회수 증가
+     * 특정 판매 게시글 상세 + 조회수 증가. 삭제한 게시글은 신고를 확인하는 관리자에게만 보여 준다.
      */
-    public SalePostDetailResponseDTO getSalePostById(Long postId) {
-        SalePost salePost = findSalePostById(postId);
+    public SalePostDetailResponseDTO getSalePostById(Long postId, boolean admin) {
+        SalePost salePost = admin ? findSalePostIncludingDeleted(postId) : findSalePostById(postId);
         salePost.increaseViewCount();
         return SalePostDetailResponseDTO.fromEntity(salePost);
     }
@@ -236,8 +238,7 @@ public class SalePostService {
      * 상태 변경. 진행 중인 거래를 마칠 수 있게 삭제한 게시글도 바꾼다.
      */
     public void updateSalePostStatus(Long postId, SalePostStatusUpdateRequestDTO request, Long userId) {
-        SalePost salePost = salePostRepository.findById(postId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시글 ID입니다."));
+        SalePost salePost = findSalePostIncludingDeleted(postId);
         validatePostOwner(salePost, userId);
         salePost.changeStatus(request.getStatus());
         if (request.getStatus() == SalePost.SaleStatus.SOLD_OUT) {
@@ -264,8 +265,12 @@ public class SalePostService {
     public void deleteSalePost(Long postId, Long userId) {
         SalePost salePost = findSalePostById(postId);
         validatePostOwner(salePost, userId);
-        List<String> imageUrls = salePost.getPostImages().stream().map(PostImage::getImageUrl).toList();
         salePost.delete();
+        // 신고된 게시글의 사진은 관리자가 확인할 수 있게 남긴다
+        if (reportRepository.existsBySalePost_Id(postId)) return;
+
+        List<String> imageUrls = salePost.getPostImages().stream().map(PostImage::getImageUrl).toList();
+        salePost.getPostImages().clear();
         // 삭제를 저장하지 못하면 사진이 남아야 하므로 커밋한 뒤에 파일을 지운다
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
@@ -283,6 +288,11 @@ public class SalePostService {
 
     private SalePost findSalePostById(Long postId) {
         return salePostRepository.findByIdAndDeletedAtIsNull(postId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시글 ID입니다."));
+    }
+
+    private SalePost findSalePostIncludingDeleted(Long postId) {
+        return salePostRepository.findById(postId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시글 ID입니다."));
     }
 

@@ -91,6 +91,7 @@ public class WantedCommentService {
        ========================= */
     @Transactional
     public WantedCommentDto addRoot(Long wantedId, CommentCreateRequest req, Long userId) {
+        requireWanted(wantedId);
         var mode = moderationPolicy.getComment().getContent();
         var modResult = moderationService.checkOrThrow(req.getContent(), mode, "content");
 
@@ -143,6 +144,7 @@ public class WantedCommentService {
 
     @Transactional
     public WantedCommentDto addReply(Long wantedId, Long parentId, CommentCreateRequest req, Long userId) {
+        requireWanted(wantedId);
         var mode = moderationPolicy.getComment().getContent();
         var modResult = moderationService.checkOrThrow(req.getContent(), mode, "content");
 
@@ -215,6 +217,13 @@ public class WantedCommentService {
     /* =========================
        유틸/보안 보조
        ========================= */
+
+    /** 없거나 삭제한 구해요 글에는 댓글을 달 수 없다. */
+    private void requireWanted(Long wantedId) {
+        if (!wantedRepository.existsByIdAndDeletedAtIsNull(wantedId)) {
+            throw new IllegalArgumentException("구해요 글을 찾을 수 없습니다: " + wantedId);
+        }
+    }
 
     /** 같은 글에서 해당 userId에게 부여될 익명 별칭(익명N) 계산 — 등장 순서 기준 */
     private String computeAliasForUser(Long wantedId, Long userId) {
