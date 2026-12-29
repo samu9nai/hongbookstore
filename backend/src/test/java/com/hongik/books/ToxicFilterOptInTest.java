@@ -9,6 +9,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.env.MutablePropertySources;
+import org.springframework.core.env.PropertySource;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.net.InetAddress;
@@ -27,9 +30,20 @@ class ToxicFilterOptInTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withInitializer(new ConfigDataApplicationContextInitializer())
+            .withInitializer(ToxicFilterOptInTest::removeDotEnv)
             .withBean(WebClient.Builder.class, WebClient::builder)
             .withBean(ToxicFilterClient.class)
             .withUserConfiguration(ToxicFilterConfig.class);
+
+    // 개발자의 backend/.env에 검사 서버 주소가 있어도 application.yml의 기본값을 검사한다
+    private static void removeDotEnv(ConfigurableApplicationContext context) {
+        MutablePropertySources sources = context.getEnvironment().getPropertySources();
+        sources.stream()
+                .map(PropertySource::getName)
+                .filter(name -> name.contains("[.env]"))
+                .toList()
+                .forEach(sources::remove);
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "dev", "local", "prod"})
