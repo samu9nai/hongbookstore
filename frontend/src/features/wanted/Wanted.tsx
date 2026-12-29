@@ -113,6 +113,7 @@ const SearchForm = styled.form`
 
 const SearchInput = styled.input`
   flex: 1;
+  min-width: 0;
   padding: 12px 20px;
   border: 1px solid #ddd;
   border-radius: 25px;

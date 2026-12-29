@@ -230,7 +230,7 @@ const Layout = styled.div`
   gap: 18px;
   margin-top: 6px;
   @media (max-width: 980px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 `
 const Card = styled.div`

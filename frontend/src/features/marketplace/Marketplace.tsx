@@ -115,6 +115,7 @@ const Controls = styled.div`
 
   @media (max-width: 768px) {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
   }
 `
@@ -129,6 +130,7 @@ const SearchBar = styled.div`
 
   input {
     flex: 1;
+    min-width: 0;
     padding: 1.25rem 1.5rem;
     padding-left: 4rem;
     border: 2px solid var(--border);

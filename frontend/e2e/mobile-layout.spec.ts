@@ -37,6 +37,12 @@ for (const { name, path } of screens) {
     const heading = page.getByRole('heading').first()
     await expect(heading).toBeVisible()
 
+    // 입력칸의 기본 폭은 OS와 글꼴마다 다르다. 넓은 환경에서도 넘치지 않는지 본다
+    await page.evaluate(`
+      document.querySelectorAll('input').forEach(el => (el.size = 40))
+      document.querySelectorAll('textarea').forEach(el => (el.cols = 40))
+    `)
+
     // 메뉴 바로 다음 요소가 본문이다
     const menu = page.getByRole('button', { name: '책 판매 글쓰기' })
     const content = menu.locator('xpath=../../following-sibling::*[1]')
