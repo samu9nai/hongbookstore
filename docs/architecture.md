@@ -106,7 +106,14 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 
 - 백엔드: `backend/Dockerfile`로 이미지를 만들어 Cloud Run에 배포한다. 설정은 `deploy/cloudrun/`에 있다. 요청 제한 시간 60초, 최대 인스턴스 1개.
 - 프론트: Vercel. `vercel.json`이 `/api/*`를 Cloud Run 주소로 rewrite한다. `api/[...path].js` 서버리스 프록시도 함께 있다.
-- 스키마 마이그레이션 도구는 없다. `dev`와 `local` 프로필은 `ddl-auto: update`, 기본값은 `none`이다.
+
+## DB 스키마
+
+서버가 켜질 때 Flyway가 `backend/src/main/resources/db/migration`의 SQL을 번호 순서대로 적용한다(D-12).
+
+- 엔티티의 테이블 구조를 바꾸면 다음 번호의 파일(`V2__설명.sql`)을 추가한다. `main`에 병합한 파일은 고치지 않는다. Flyway가 내용이 바뀐 파일을 발견하면 서버가 켜지지 않는다.
+- `dev`와 `local` 프로필은 `ddl-auto: validate`라서 테이블이나 컬럼 형식이 엔티티와 다르면 서버가 켜지지 않는다. 인덱스와 제약은 검사하지 않는다. 기본값은 `none`이다.
+- `test` 프로필은 Flyway를 끄고 H2에 엔티티로 테이블을 만든다. 마이그레이션, 잠금, 유일성 제약은 `@MySqlTest`를 붙인 테스트로 실제 MySQL에서 확인한다.
 
 ## 로컬 실행
 

@@ -24,7 +24,8 @@
 |---|---|
 | `backend/src/main/java/com/hongik/books` | Spring Boot 백엔드 (Java 21, Boot 4.1) |
 | `backend/src/main/resources/application.yml` | 백엔드 설정. 비밀값은 `backend/.env`(커밋 금지)에서 읽는다 |
-| `backend/src/test` | 백엔드 테스트. `test` 프로필은 H2를 쓴다 |
+| `backend/src/main/resources/db/migration` | Flyway 마이그레이션. 테이블 구조를 바꾸면 새 파일을 추가한다([docs/architecture.md](docs/architecture.md#db-스키마)) |
+| `backend/src/test` | 백엔드 테스트. `test` 프로필은 H2를 쓴다. `@MySqlTest`를 붙인 테스트는 Testcontainers로 MySQL 8.4를 띄운다 |
 | `frontend` | React 19 + Vite 8 프론트엔드. `src`는 `app`·`features`·`shared` 세 층이다(D-P, [docs/architecture.md](docs/architecture.md)). 앱 소스는 TypeScript다(FE-11) |
 | `package.json`, `pnpm-workspace.yaml` | pnpm 워크스페이스 루트. husky·lint-staged 커밋 훅과 Git LFS push 훅을 둔다 |
 | `renovate.json` | 의존성 업데이트 설정. 월 1회, 새 버전은 3일 뒤에 제안한다. major는 Dependency Dashboard에서 승인해야 PR이 열리고, 보안 수정은 일정과 대기 없이 바로 열린다 |
@@ -42,7 +43,7 @@
 
 | 영역 | 명령 | 현재 기준선 (2026-12-29) |
 |---|---|---|
-| 백엔드 컴파일·테스트 | `cd backend && ./gradlew test` | 통과. 테스트 84개: `contextLoads` 1개, API 응답 회귀 테스트 `ApiContractTest` 6개, 구해요 소유자 검사 `WantedOwnershipTest` 7개, 채팅방 참가자 검사 `ChatRoomAccessTest` 5개, 실시간 채팅 인증·참가자 검사 `ChatStompAccessTest` 19개, 회원 API 접근·공개 필드 검사 `UserApiAccessTest` 6개, 알림 구독 인증 검사 `NotificationStreamAuthTest` 8개, 소셜 로그인 쿠키 검사 `OAuth2LoginCookieTest` 8개, 허용 출처 검사 `AllowedOriginsTest` 6개, access 토큰 종류 검사 `AccessTokenTypeTest` 3개, 개발용 로그인 검사 `LocalLoginTest` 3개와 `LocalLoginProfileTest` 7개, 유해 표현 검사 설정 검사 `ToxicFilterOptInTest` 5개. 테스트는 Redis 블랙리스트 조회를 목으로 대신한다 |
+| 백엔드 컴파일·테스트 | `cd backend && ./gradlew test` | 통과. Docker를 켜고 실행한다. 테스트 86개: `contextLoads` 1개, API 응답 회귀 테스트 `ApiContractTest` 6개, 구해요 소유자 검사 `WantedOwnershipTest` 7개, 채팅방 참가자 검사 `ChatRoomAccessTest` 5개, 실시간 채팅 인증·참가자 검사 `ChatStompAccessTest` 19개, 회원 API 접근·공개 필드 검사 `UserApiAccessTest` 6개, 알림 구독 인증 검사 `NotificationStreamAuthTest` 8개, 소셜 로그인 쿠키 검사 `OAuth2LoginCookieTest` 8개, 허용 출처 검사 `AllowedOriginsTest` 6개, access 토큰 종류 검사 `AccessTokenTypeTest` 3개, 개발용 로그인 검사 `LocalLoginTest` 3개와 `LocalLoginProfileTest` 7개, 유해 표현 검사 설정 검사 `ToxicFilterOptInTest` 5개, MySQL 마이그레이션·동시 저장 검사 `FlywayMigrationTest` 2개. 테스트는 Redis 블랙리스트 조회를 목으로 대신한다 |
 | 프론트 설치 | `pnpm install` (저장소 루트) | Node 26.12.1(`.node-version`), pnpm 12.10.0(`packageManager`). Node 26에는 corepack이 없어 `npm install -g corepack`으로 따로 설치한다 |
 | 프론트 빌드 | `pnpm build` | 통과. 메인 JS 청크 약 1,045 kB |
 | 프론트 타입 검사 | `pnpm type-check` | 통과. TypeScript 7이 `src`의 `.ts`·`.tsx`를 `strict`로 검사한다. `allowJs`는 끈다(#68). 앱이 읽는 환경 변수와 전역 값의 타입은 `src/env.d.ts`에 있다 |

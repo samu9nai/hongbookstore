@@ -125,6 +125,8 @@ pnpm test:e2e
 
 ### Backend
 
+MySQL 테스트가 컨테이너를 띄우므로 Docker를 먼저 켠다.
+
 ```shell
 cd backend
 ./gradlew test

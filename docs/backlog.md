@@ -20,12 +20,12 @@
 
 ## 다음 작업 순서 (제안)
 
-1. **OPS-01, OPS-13**: Flyway와 실제 MySQL 테스트를 넣는다(D-12). SEC-08과 TXN-03이 스키마를 바꿀 수 있으므로 먼저 끝낸다. 거래 정합성 작업의 바탕이라 화면 작업보다 앞에 둔다.
+1. **BE-15**: 판매글 본문과 채팅 메시지의 길이 제한을 고친다. 한글 86자부터 저장에 실패하므로 먼저 고친다. 첫 스키마 변경 파일(`V2`)이 된다.
 2. **UX-01, UX-02**: 모바일 레이아웃과 잘못된 책 상태 표시를 고친다. 범위가 작고 사용자에게 바로 보인다.
 3. **FE-03**: API 호출을 공통 클라이언트로 통일한다. 401 재발급을 한 곳에서 처리하려면 SEC-06보다 먼저 끝내야 한다.
 4. **SEC-06, FE-05**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03). 채팅 연결의 인증이 바뀌므로 채팅 라이브러리도 이때 바꾼다. 알림 구독 코드를 함께 고치므로 FE-32를 같이 또는 바로 다음에 정리한다. 회원 ID 입력 창(FE-33)도 함께 지운다.
 5. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
-6. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. 동시 요청은 OPS-13의 MySQL 테스트로 재현한다. D-01, D-02 결정이 필요하다.
+6. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. 동시 요청은 `@MySqlTest`로 재현한다. D-01, D-02 결정이 필요하다.
 7. **UX-03, UX-04**: 접근성과 오류 화면을 고치고 알림·확인 창을 통일한다.
 8. **UX-05, FE-06, FE-35**: 큰 화면을 나누면서 스타일을 Tailwind로 옮기고, 서버 데이터를 TanStack Query로 관리한다(D-13).
 9. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
@@ -146,14 +146,13 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | BE-12 | P2 | 대기 | 내 위치·사용자 장소 분류·신고 API의 권한 검사 테스트가 없다(BE-03에서 나눔). 완료 조건: ① 다른 회원의 위치와 장소 분류를 조회·수정·삭제할 수 없다는 테스트 ② 신고 조회는 관리자만 할 수 있다는 테스트. 신고 삭제는 `SecurityConfig`에 규칙만 있고 API가 없다. 403·404를 확인하려면 BE-13을 먼저 고친다 | `domain/location/service/MyLocationService.java:63`, `domain/usercategory/service/UserCategoryService.java:43`, `config/SecurityConfig.java` | H-07 (소스 확인) |
 | BE-13 | P2 | 대기 | 서비스가 `ResponseStatusException`으로 알린 404·403이 500으로 나간다. 포괄 예외 처리기가 모두 서버 오류로 바꾼다. 없는 장소 분류와 없는 장소 후기를 삭제하는 요청에서 500을 확인했다. 원인이 BE-04와 같아 함께 고칠 수 있다 | `common/exception/GlobalExceptionHandler.java:127`, `domain/usercategory/service/UserCategoryService.java:57`, `domain/review/place/service/PlaceReviewService.java:108`, `domain/report/service/ReportService.java:97` | #109 (404는 실행 확인, 403은 소스 확인) |
 | BE-14 | P3 | 대기 | 외부 API 호출에 `RestTemplate`(4개 클래스)과 `WebClient`(2개 클래스)를 섞어 쓴다. `RestClient`로 통일하고, 필요 없어진 WebFlux 의존성을 지운다(D-12) | `common/controller/NaverApiController.java`, `common/controller/DirectionController.java`, `domain/weather/kma/KmaClient.java`, `domain/place/service/PlaceService.java`, `domain/book/client/KakaoBookApiClient.java`, `moderation/toxic/ToxicFilterClient.java` | #116 (소스 확인), D-12 |
-| OPS-01 | P1 | 대기 | 스키마 마이그레이션 도구가 없다. `dev`와 `local` 프로필은 서버가 켜질 때 테이블을 고치므로(`ddl-auto: update`) 변경 이력이 남지 않는다. Flyway를 넣는다(D-12). 스키마를 바꿀 수 있는 SEC-08, TXN-03보다 먼저 넣는다. 완료 조건: ① 빈 DB에서 Flyway가 전체 테이블을 만든다 ② `dev`와 `local`이 `ddl-auto: validate`로 실행된다 | `backend/src/main/resources/application.yml` | C, H-06, D-12 |
+| BE-15 | P1 | 대기 | 판매글 본문과 채팅 메시지를 255바이트까지만 저장할 수 있다. `@Lob`에 길이를 적지 않아 MySQL 컬럼이 `tinytext`다. 본문 입력 제한은 5,000자인데 한글 86자부터 400이 나고, "이미 사용 중인 값입니다"라는 틀린 문구를 돌려준다. H2 테스트에서는 드러나지 않는다. 완료 조건: ① 입력 제한까지 저장된다는 `@MySqlTest` ② 컬럼을 늘리는 Flyway 파일 ③ 길이 초과를 중복 값으로 안내하지 않는다 | `domain/post/domain/SalePost.java:54`, `domain/chat/domain/ChatMessage.java:42`, `common/exception/GlobalExceptionHandler.java:72` | #120 (판매글은 실행 확인, 채팅은 컬럼 형식만 확인) |
 | OPS-02 | P2 | 대기 | DB 트랜잭션 안에서 외부 저장소에 업로드하고, 커밋 전에 알림을 보낸다 | `domain/post/service/SalePostService.java:41`, `:332`, `domain/chat/service/ChatReservationService.java` | H-06 |
 | OPS-03 | P2 | 대기 | STOMP simple broker와 SSE emitter가 프로세스 메모리에 있어 인스턴스 1개에서만 동작한다. 이 전제를 문서와 설정에 명시해야 한다 | `config/WebSocketConfig.java`, `domain/notification/sse/EmitterRepository.java` | H-06 |
 | OPS-05 | P2 | 대기 | WebClient 하나를 위해 webflux 전체를 쓴다. Boot 4.1에서 `spring-boot-starter-webclient`를 더했지만 webflux도 남아 있다(#78). macOS 전용 netty 의존성이 운영 빌드에 들어간다. `RestTemplate`에 제한 시간이 없다 | `backend/build.gradle.kts:36`, `:39`, `config/RestTemplateConfig.java` | C |
 | OPS-06 | P3 | 대기 | Vercel `rewrite`와 서버리스 프록시가 함께 있고, 프록시가 보내는 `x-edge-key`를 백엔드가 검증하지 않는다. Cloud Run 주소가 하드코딩돼 있다 | `frontend/vercel.json`, `frontend/api/[...path].js`, `backend/src/main/resources/application.yml:190` | C |
 | OPS-07 | P3 | 대기 | 코드 위생: `DepartmentNormalizer` 중복, `weather/utill` 오타, `catch (Exception …)` 43곳(2026-10-22), 작업 지시용 주석 | 여러 곳 | C |
 | OPS-11 | P3 | 대기 | Boot 4.1 전환(#78)에서 동작에 필요한 것만 고치고 남긴 정리 작업이다. ① Jackson 2 databind를 직접 쓰는 4개 파일(`WantedCommentService`·`KmaClient`·`PlaceService`는 `new ObjectMapper()`를 만들고, `WeatherService`는 `KmaClient`가 돌려준 Jackson 2 `JsonNode`를 읽는다)과 Boot 4가 쓰지 않는 Jackson 2 모듈 의존성(`jackson-module-parameter-names`, `jackson-datatype-jsr310`) ② `build.gradle.kts`의 Tomcat·Jackson 버전 덮어쓰기(D-U). 다음 Boot 패치가 해당 보안 수정 이상을 관리하는지 확인한 뒤 줄별로 지운다. Renovate가 `extra[...]` 값을 올리지 못할 수 있다 ③ 4.1에서 새로 생긴 deprecated 경고: `ValueOperations.set(K,V,long,TimeUnit)`, Hibernate `@Check` ④ 테스트 로그의 `Serializing PageImpl instances as-is is not supported` 경고. `Page`를 그대로 응답하는 API(`/api/wanted` 등)의 JSON 계약을 정해야 한다 | `backend/build.gradle.kts`, `auth/jwt/JwtTokenRedisRepository.java:22`, `domain/post/domain/SalePost.java:26`, `domain/wanted/controller/WantedController.java:19` | #78 (실행 확인), [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md) |
-| OPS-13 | P1 | 대기 | 백엔드 테스트가 H2에서만 돌아 MySQL의 잠금, 유일성 제약, 마이그레이션을 검증하지 못한다. Testcontainers로 MySQL 8.4 테스트를 넣는다(D-12). 완료 조건: ① Flyway 마이그레이션을 MySQL에서 실행하고 엔티티와 맞는지 확인한다 ② 동시 요청 테스트를 쓸 수 있는 공통 설정이 있다 ③ CI에서 실행된다 | `backend/src/test/resources/application-test.yml`, `backend/build.gradle.kts` | #116 (소스 확인), D-12 |
 
 ## 문서 (DOC)
 
@@ -196,4 +195,6 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | OPS-09 | #51 | Husky가 Git LFS push 훅을 가리던 문제를 `.husky/pre-push`로 고쳤다 | #48, PR #49 (실행 확인) |
 | OPS-10 | #72 | 이미지 저장소의 `gcp` 모드와 `spring-cloud-gcp` 의존성을 지웠다(D-R) | OSV querybatch (#71) |
 | OPS-12 | #115 | `compose.yaml`과 `local` 프로필로 외부 키와 `.env` 없이 로그인, 글쓰기, 채팅을 로컬에서 실행한다. 개발용 로그인은 `local`에서만 켜진다(D-11) | `LocalLoginTest`, `LocalLoginProfileTest`, 브라우저 확인 (#114) |
+| OPS-01 | #121 | Flyway가 빈 MySQL에 전체 테이블(23개)을 만든다. `dev`와 `local`은 `ddl-auto: validate`로 실행한다(D-12) | C, H-06, `FlywayMigrationTest` (#120) |
+| OPS-13 | #121 | `@MySqlTest`를 붙인 테스트는 Testcontainers의 MySQL 8.4에서 실행한다. 마이그레이션과 엔티티가 맞는지, 유일성 제약이 동시 요청을 막는지 확인한다(D-12) | `FlywayMigrationTest` (#120) |
 | DOC-02 | #72 | PR #72의 의존성 수 집계 오류(212→120개)를 실제 고유 모듈 기준(218→129개)으로 바로잡았다 | [PR #72 리뷰](reviews/2026-10-22-codex-pr72.md) (실행 확인) |
