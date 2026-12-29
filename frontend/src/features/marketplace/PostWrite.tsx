@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import axios, { type AxiosError } from 'axios'
+import type { AxiosError } from 'axios'
 import WarningModal from '@/shared/layout/WarningModal'
 import { useWriting } from '@/shared/contexts/WritingContext'
 import api, { type ApiResponse } from '@/shared/api/client'
@@ -1547,12 +1547,6 @@ const SUBWAY_MAP: Record<string, string[]> = {
   ]
 }
 
-// 인증 토큰을 가져오는 헬퍼 함수
-const getAuthHeader = (): Record<string, string> => {
-  const token = localStorage.getItem('accessToken')
-  return token ? { Authorization: `Bearer ${token}` } : {}
-}
-
 // 카카오/다음 책 검색 응답을 내부 표준 구조로 정규화
 const toBookArray = (
   data: BookSearchResponse | null | undefined
@@ -1823,10 +1817,7 @@ const PostWrite = () => {
     const fetchPostForEdit = async () => {
       setLoading(true)
       try {
-        const response = await axios.get<PostForEdit>(`/api/posts/${id}`, {
-          headers: getAuthHeader()
-        })
-        const postData = response.data
+        const postData = await api.get<PostForEdit>(`/posts/${id}`)
 
         setFormData({
           isbn: postData.isbn || '',
@@ -2013,14 +2004,9 @@ const PostWrite = () => {
 
     setSearchLoading(true)
     try {
-      const response = await axios.get<BookSearchResponse>(
-        '/api/search/books',
-        {
-          params: { query: searchQuery.trim() },
-          headers: getAuthHeader()
-        }
-      )
-      const raw = response?.data
+      const raw = await api.get<BookSearchResponse>('/search/books', {
+        params: { query: searchQuery.trim() }
+      })
       const results = toBookArray(raw).map(normalizeBook)
       setSearchResults(results)
       if (results.length === 0) {
@@ -2164,9 +2150,7 @@ const PostWrite = () => {
             negotiable: formData.negotiable
           }
 
-          await axios.patch(`/api/posts/${id}`, payload, {
-            headers: getAuthHeader()
-          })
+          await api.patch(`/posts/${id}`, payload)
 
           // 새로 추가된 이미지가 있으면 별도 업로드 엔드포인트 호출
           const newImageFiles = images
@@ -2176,9 +2160,7 @@ const PostWrite = () => {
             const fd = new FormData()
             newImageFiles.forEach(f => fd.append('images', f))
 
-            await axios.post(`/api/posts/${id}/images`, fd, {
-              headers: { ...getAuthHeader() }
-            })
+            await api.post(`/posts/${id}/images`, fd)
           }
 
           alert('게시글이 성공적으로 수정됐어! 🎉')
@@ -2212,14 +2194,14 @@ const PostWrite = () => {
           }
 
           if (inputType === 'search') {
-            endpoint = '/api/posts'
+            endpoint = '/posts'
             requestJson = {
               ...baseData,
               isbn: formData.isbn.trim(),
               originalPrice: parseInt(formData.originalPrice, 10)
             }
           } else {
-            endpoint = '/api/posts/custom'
+            endpoint = '/posts/custom'
             // custom 모드: 원가는 선택 사항. 입력이 없거나 '정가 없음/모름'이면 0으로 전송
             const parsedOriginal = parseInt(formData.originalPrice, 10)
             requestJson = {
@@ -2250,12 +2232,8 @@ const PostWrite = () => {
             }
           })
 
-          await axios.post(endpoint, apiData, {
-            // Content-Type은 브라우저가 boundary 포함해 자동 설정하도록 둡니다.
-            headers: {
-              ...getAuthHeader()
-            }
-          })
+          // Content-Type은 브라우저가 boundary 포함해 자동 설정하도록 둡니다.
+          await api.post(endpoint, apiData)
 
           alert('게시글이 성공적으로 등록됐어! 🎉')
           localStorage.removeItem(DRAFT_STORAGE_KEY)
