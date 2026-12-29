@@ -6,6 +6,10 @@ import org.springframework.data.jpa.domain.Specification;
 public final class WantedSpecifications {
     private WantedSpecifications() {}
 
+    public static Specification<Wanted> notDeleted() {
+        return (root, cq, cb) -> cb.isNull(root.get("deletedAt"));
+    }
+
     public static Specification<Wanted> categoryEquals(String category) {
         return (root, cq, cb) ->
                 (category == null || category.isBlank()) ? cb.conjunction()

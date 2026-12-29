@@ -201,6 +201,24 @@ class SalePostDeleteTest {
     }
 
     @Test
+    void 신고된_판매글을_삭제하면_사진을_남기고_관리자에게만_보여_준다() throws Exception {
+        mvc.perform(json(post("/api/reports"), buyer, "{\"type\":\"SALE_POST\",\"targetId\":%d,\"reason\":\"FRAUD\"}".formatted(postId)))
+                .andExpect(status().isCreated());
+
+        deletePost();
+
+        verify(imageStorage, never()).deleteImage(any());
+        mvc.perform(get("/api/posts/{id}", postId).with(login(seller, "ROLE_ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.postContent").value("깨끗해요"))
+                .andExpect(jsonPath("$.postImageUrls[0]").value(IMAGE_URL));
+        for (User member : new User[]{seller, buyer}) {
+            mvc.perform(get("/api/posts/{id}", postId).with(login(member))).andExpect(status().isBadRequest());
+        }
+        mvc.perform(get("/api/posts/{id}", postId)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void 판매자가_아니면_삭제할_수_없다() throws Exception {
         mvc.perform(delete("/api/posts/{id}", postId).with(login(buyer))).andExpect(status().isForbidden());
 
@@ -261,7 +279,11 @@ class SalePostDeleteTest {
     }
 
     private static RequestPostProcessor login(User user) {
+        return login(user, "ROLE_STUDENT");
+    }
+
+    private static RequestPostProcessor login(User user, String role) {
         return authentication(new UsernamePasswordAuthenticationToken(
-                new LoginUserDTO(user.getId(), user.getEmail()), null, AuthorityUtils.createAuthorityList("ROLE_STUDENT")));
+                new LoginUserDTO(user.getId(), user.getEmail()), null, AuthorityUtils.createAuthorityList(role)));
     }
 }

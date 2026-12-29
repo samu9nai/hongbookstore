@@ -93,7 +93,7 @@ class WantedOwnershipTest {
                         .header("X-User-Id", owner.getId()))
                 .andExpect(status().isForbidden());
 
-        assertThat(wantedRepository.existsById(wanted.getId())).isTrue();
+        assertThat(wantedRepository.existsByIdAndDeletedAtIsNull(wanted.getId())).isTrue();
     }
 
     @Test
@@ -108,7 +108,7 @@ class WantedOwnershipTest {
         mvc.perform(delete("/api/wanted/" + wanted.getId())
                         .header("Authorization", bearer(owner)))
                 .andExpect(status().isNoContent());
-        assertThat(wantedRepository.existsById(wanted.getId())).isFalse();
+        assertThat(wantedRepository.existsByIdAndDeletedAtIsNull(wanted.getId())).isFalse();
     }
 
     @Test

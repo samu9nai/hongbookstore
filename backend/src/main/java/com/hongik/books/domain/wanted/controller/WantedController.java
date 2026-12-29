@@ -5,6 +5,7 @@ import com.hongik.books.domain.wanted.dto.*;
 import com.hongik.books.domain.wanted.service.WantedService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -32,8 +33,8 @@ public class WantedController {
 
     /** 상세 조회 */
     @GetMapping("/{id}")
-    public WantedDetailResponseDTO detail(@PathVariable Long id) {
-        return wantedService.getDetail(id);
+    public WantedDetailResponseDTO detail(@PathVariable Long id, HttpServletRequest request) {
+        return wantedService.getDetail(id, request.isUserInRole("ADMIN"));
     }
 
     /** 생성 */

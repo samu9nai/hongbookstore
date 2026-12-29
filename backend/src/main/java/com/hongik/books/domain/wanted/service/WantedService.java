@@ -44,6 +44,7 @@ public class WantedService {
         String deptKo = DepartmentNormalizer.toKoreanOrNull(department);
 
         Specification<Wanted> spec = Specification.allOf(
+                WantedSpecifications.notDeleted(),
                 WantedSpecifications.categoryEquals(category),
                 WantedSpecifications.departmentEquals(deptKo),
                 WantedSpecifications.keywordContains(keyword)
@@ -52,8 +53,9 @@ public class WantedService {
         return wantedRepository.findAll(spec, pageable).map(WantedSummaryResponseDTO::from);
     }
 
-    public WantedDetailResponseDTO getDetail(Long id) {
-        Wanted w = wantedRepository.findById(id)
+    /** 삭제한 글은 신고를 확인하는 관리자에게만 보여 준다. */
+    public WantedDetailResponseDTO getDetail(Long id, boolean admin) {
+        Wanted w = (admin ? wantedRepository.findById(id) : wantedRepository.findByIdAndDeletedAtIsNull(id))
                 .orElseThrow(() -> new IllegalArgumentException("구해요 글을 찾을 수 없습니다: " + id));
         return WantedDetailResponseDTO.from(w);
     }
@@ -103,7 +105,7 @@ public class WantedService {
 
     @Transactional
     public void update(Long userId, Long id, WantedUpdateRequestDTO dto) {
-        Wanted w = wantedRepository.findById(id)
+        Wanted w = wantedRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new IllegalArgumentException("구해요 글을 찾을 수 없습니다: " + id));
 
         if (w.getRequester() == null || w.getRequester().getId() == null || !w.getRequester().getId().equals(userId)) {
@@ -180,7 +182,7 @@ public class WantedService {
     @Transactional
     public void delete(Long userId, Long id) {
         // 1) 글 존재 확인
-        Wanted w = wantedRepository.findById(id)
+        Wanted w = wantedRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new IllegalArgumentException("구해요 글을 찾을 수 없습니다: " + id));
 
         // 2) 작성자 본인 확인
@@ -192,7 +194,7 @@ public class WantedService {
         wantedCommentRepository.deleteChildrenByWantedId(id);
         wantedCommentRepository.deleteParentsByWantedId(id);
 
-        // 4) 글 삭제
-        wantedRepository.delete(w);
+        // 4) 글 삭제. 신고가 참조하므로 행은 남기고 숨긴다
+        w.delete();
     }
 }

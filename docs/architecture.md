@@ -81,7 +81,7 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 3. 메시지는 `/pub/chat.sendMessage`로 방 번호와 내용만 보낸다. 서버는 발신자를 인증 주체로, 수신자와 판매글을 채팅방 정보로 정한다. 이어서 유해 표현을 검사하고 저장한 뒤 방 구독자에게 전달하고, 수신자에게 SSE 알림을 보낸다.
 4. 예약은 REST(`/api/chat/rooms/{roomId}/reservation`)로 요청 → 수락 → 완료 또는 취소한다.
 5. 판매글 상태(`for_sale`, `reserved`, `sold_out`)는 **프론트가 예약 API 다음에 따로 호출해서** 바꾼다.
-6. 판매글을 삭제하면 `sale_post.deleted_at`만 기록한다(D-16). 채팅과 거래 기록에서 판매글을 찾을 때는 `findById`를, 그 밖에는 삭제한 글을 빼는 `findByIdAndDeletedAtIsNull`을 쓴다.
+6. 판매글과 구해요 글을 삭제하면 `deleted_at`만 기록한다(D-16, D-17). 채팅·거래·신고 기록에서 글을 찾거나 관리자가 상세를 볼 때는 `findById`를, 그 밖에는 삭제한 글을 빼는 `findByIdAndDeletedAtIsNull`을 쓴다.
 
 알려진 결함: TXN-01, TXN-02, TXN-03, TXN-04.
 
