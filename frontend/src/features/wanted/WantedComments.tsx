@@ -1,5 +1,11 @@
 // src/components/Comments/WantedComments.tsx
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState
+} from 'react'
 import styled from 'styled-components'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -9,6 +15,7 @@ import api, {
   type ModerationError
 } from '@/shared/api/client'
 import { LucideClock, LucideReply, LucideTrash, LucideUser } from 'lucide-react'
+import { AuthCtx } from '@/shared/contexts/AuthContext'
 import { displayMaskedName } from '@/shared/lib/nameMask'
 
 const Box = styled.div`
@@ -339,11 +346,8 @@ export default function WantedComments({ wantedId }: WantedCommentsProps) {
   const [replyText, setReplyText] = useState('')
   const [replyError, setReplyError] = useState('')
 
-  const myId = (() => {
-    const v = localStorage.getItem('userId')
-    if (!/^\d+$/.test(v || '')) return null
-    return Number(v)
-  })()
+  const { user } = useContext(AuthCtx)
+  const myId = user?.id ?? null
 
   const tree = useMemo(() => buildTree(list), [list])
 

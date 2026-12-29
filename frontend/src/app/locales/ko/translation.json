@@ -1003,6 +1003,10 @@
       "condition": "상태확인",
       "conditionMessage": "책 상태를 확인하고 싶습니다"
     },
+    "connection": {
+      "reconnecting": "연결이 끊겼어요. 다시 연결하고 있어요.",
+      "refused": "이 채팅방에 연결할 수 없어요. 채팅 목록에서 다시 들어와 주세요."
+    },
     "profanityWarning": "메시지에 부적절한 표현이 감지되었어요. 다시 작성해 주세요.",
     "profanityDetail": "감지된 문장: \"{{sentence}}\" (표현: '{{word}}')",
     "profanityProbability": "AI 판정 '{{level}}' · 부적절할 확률 약 {{malicious}}%",

@@ -6,12 +6,20 @@ import type { InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import api from '@/shared/api/client'
+import { AuthCtx } from '@/shared/contexts/AuthContext'
 import { WritingProvider } from '@/shared/contexts/WritingContext'
 import WantedDetail from './WantedDetail'
 
-// 작성자 본인으로 보이도록 id가 1인 JWT 모양의 토큰을 둔다(서명은 검사하지 않는다)
-const payload = btoa(JSON.stringify({ id: 1, nickname: 'writer' }))
-const token = `e30.${payload}.sig`
+// 작성자 본인(id 1)으로 로그인한 상태
+const auth = {
+  user: { id: 1 },
+  isLoggedIn: true,
+  isLoading: false,
+  login: async () => {},
+  logout: async () => {},
+  refreshUser: async () => {},
+  updateUser: () => {}
+}
 
 describe('WantedDetail 삭제', () => {
   let container: HTMLDivElement
@@ -31,7 +39,6 @@ describe('WantedDetail 삭제', () => {
     ;(
       globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
     ).IS_REACT_ACT_ENVIRONMENT = true
-    localStorage.setItem('accessToken', token)
     adapter.mockClear()
     api.defaults.adapter = adapter
     container = document.createElement('div')
@@ -42,7 +49,6 @@ describe('WantedDetail 삭제', () => {
   afterEach(() => {
     act(() => root.unmount())
     container.remove()
-    localStorage.clear()
     api.defaults.adapter = originalAdapter
   })
 
@@ -60,20 +66,22 @@ describe('WantedDetail 삭제', () => {
   it('삭제 버튼은 확인 모달을 열고, 확인을 눌러야 삭제 요청을 보낸다', async () => {
     await act(async () => {
       root.render(
-        <WritingProvider>
-          <MemoryRouter initialEntries={['/wanted/7']}>
-            <Routes>
-              <Route
-                path="/wanted/:id"
-                element={<WantedDetail />}
-              />
-              <Route
-                path="/wanted"
-                element={<div>목록</div>}
-              />
-            </Routes>
-          </MemoryRouter>
-        </WritingProvider>
+        <AuthCtx.Provider value={auth}>
+          <WritingProvider>
+            <MemoryRouter initialEntries={['/wanted/7']}>
+              <Routes>
+                <Route
+                  path="/wanted/:id"
+                  element={<WantedDetail />}
+                />
+                <Route
+                  path="/wanted"
+                  element={<div>목록</div>}
+                />
+              </Routes>
+            </MemoryRouter>
+          </WritingProvider>
+        </AuthCtx.Provider>
       )
     })
 

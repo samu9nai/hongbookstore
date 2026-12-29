@@ -9,13 +9,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
-import org.springframework.web.util.UriComponentsBuilder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -44,12 +44,12 @@ class LocalLoginTest {
     }
 
     @Test
-    void 소셜_로그인과_같은_주소로_토큰을_넘기고_그_토큰으로_API를_호출한다() throws Exception {
-        String location = login("seller");
+    void 토큰을_주소가_아니라_쿠키로_넘기고_그_쿠키로_API를_호출한다() throws Exception {
+        MockHttpServletResponse response = login("seller");
 
-        assertThat(location).startsWith("http://localhost:3000/oauth/callback?");
-        String token = UriComponentsBuilder.fromUriString(location).build().getQueryParams().getFirst("accessToken");
-        mvc.perform(get("/api/my/profile").header("Authorization", "Bearer " + token))
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/oauth/callback");
+        assertThat(response.getContentAsString()).isEmpty();
+        mvc.perform(get("/api/my/profile").cookie(response.getCookie("access_token")))
                 .andExpect(status().isOk());
     }
 
@@ -76,9 +76,9 @@ class LocalLoginTest {
         assertThat(userRepository.count()).isEqualTo(before);
     }
 
-    private String login(String account) throws Exception {
+    private MockHttpServletResponse login(String account) throws Exception {
         return mvc.perform(get("/api/auth/local-login/" + account))
                 .andExpect(status().isFound())
-                .andReturn().getResponse().getRedirectedUrl();
+                .andReturn().getResponse();
     }
 }

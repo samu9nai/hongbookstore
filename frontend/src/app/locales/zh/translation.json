@@ -164,6 +164,10 @@
       "condition": "状态确认",
       "conditionMessage": "我想确认书籍状态"
     },
+    "connection": {
+      "reconnecting": "连接已断开，正在重新连接。",
+      "refused": "无法连接到此聊天。请从聊天列表重新进入。"
+    },
     "profanityWarning": "检测到可能不当的用语，请重新检查消息。",
     "profanityDetail": "检测到的句子：\"{{sentence}}\"（词语：'{{word}}'）",
     "profanityProbability": "AI 判定“{{level}}”，不当用语概率约 {{malicious}}%",

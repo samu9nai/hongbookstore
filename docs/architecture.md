@@ -55,8 +55,8 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 - 의존 방향은 `app → features → shared`다. `shared`는 `features`·`app`을, 기능끼리는 서로를 import하지 않는다.
 - 같은 층(`app`, 같은 기능, `shared`) 안은 상대 경로로, 층을 넘으면 `@/` 별칭(`@/shared/ui`)으로 import한다.
 - 둘 이상의 기능이 쓰게 된 코드는 `shared`로 옮긴다.
-- API 호출은 모두 `shared/api/client.ts`의 `api`로 한다. `api`는 토큰을 헤더에 넣고, 응답 본문을 바로 돌려준다. 토큰을 보낸 요청이 401을 받으면 토큰과 저장된 회원 정보를 지우고 로그인 화면으로 보낸다. `features`에서 `axios`나 `fetch`를 직접 쓰면 린트 오류가 난다.
-- 인증 상태는 `shared/contexts/AuthContext.tsx`가 관리한다. 토큰은 `localStorage`의 `accessToken`, `refreshToken`에 있다.
+- API 호출은 모두 `shared/api/client.ts`의 `api`로 한다. `api`는 쿠키를 함께 보내고, 응답 본문을 바로 돌려준다. 로그인한 회원의 요청이 401을 받으면 토큰을 한 번 재발급하고 요청을 다시 보낸다. 재발급도 401이면 저장된 회원 정보를 지우고 로그인 화면으로 보낸다. `features`에서 `axios`나 `fetch`를 직접 쓰면 린트 오류가 난다.
+- 인증 상태는 `shared/contexts/AuthContext.tsx`가 관리한다. 토큰은 HttpOnly 쿠키에 있어 스크립트가 읽을 수 없다. `localStorage`의 `user`는 회원 정보이면서 로그인했다는 표시다. 앱을 열 때 이 값이 있으면 `/api/my/profile`로 회원 정보를 다시 불러온다.
 - 다국어 문구는 `app/locales/{ko,en,ja,zh}/translation.json`에 있다.
 - 스타일은 styled-components를 쓴다.
 
@@ -67,17 +67,19 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 1. 프론트가 `/oauth2/authorization/{provider}`로 이동한다.
 2. 백엔드는 인가 요청을 JSON으로 쿠키(`oauth2_auth_request`)에 저장하고 provider로 보낸다.
 3. 콜백에서 `CustomOAuth2UserService`가 **이메일로** 회원을 찾거나 새로 만든다.
-4. `OAuth2LoginSuccessHandler`가 access·refresh 토큰을 만들어 `{FRONTEND_BASE_URL}/oauth/callback?accessToken=…&refreshToken=…`로 보낸다.
-5. 이후 요청은 `Authorization: Bearer` 헤더로 인증한다. `JwtAuthFilter`가 매 요청마다 회원을 DB에서 읽는다. 토큰의 `type` 클레임이 `access`일 때만 인증한다.
+4. `OAuth2LoginSuccessHandler`가 access·refresh 토큰을 쿠키에 담고 `{FRONTEND_BASE_URL}/oauth/callback`으로 보낸다(D-03). 두 쿠키 모두 `HttpOnly`, `SameSite=Lax`다. `refresh_token`은 `/api/auth` 경로에만 보낸다.
+5. 이후 요청은 `access_token` 쿠키로 인증한다. `JwtAuthFilter`가 매 요청마다 회원을 DB에서 읽는다. 토큰의 `type` 클레임이 `access`일 때만 인증한다. 인증이 필요한 요청에 유효한 토큰이 없으면 401을 보낸다.
+6. `POST /api/auth/refresh`는 두 토큰을 새로 발급하고, 쓴 refresh 토큰을 Redis 블랙리스트에 넣는다. 같은 토큰을 다시 쓰면 401이다. 재발급할 때마다 refresh 토큰의 24시간이 다시 시작된다.
+7. `POST /api/auth/logout`은 두 토큰을 블랙리스트에 넣고 쿠키를 지운다.
 
 권한은 `USER`(가입) → `STUDENT`(홍익대 메일 인증 완료) → `ADMIN` 순이다. 글쓰기 대부분은 `STUDENT` 이상이 필요하다.
 
-알려진 결함: SEC-06, SEC-08.
+알려진 결함: SEC-08, SEC-21.
 
 ### 채팅과 거래 예약
 
 1. 구매자가 판매글에서 채팅방을 만든다 (`POST /api/chat/rooms`).
-2. 프론트는 `/ws-stomp/websocket`에 STOMP로 연결하고 `/sub/chat/room/{roomId}`를 구독한다. 연결할 때 `Authorization: Bearer` 헤더를 보낸다. `StompAuthInterceptor`가 연결의 토큰과 구독하는 방의 참가자인지를 검사하고, 허용한 주소 말고는 거절한다.
+2. 프론트는 `/ws-stomp/websocket`에 STOMP로 연결하고 `/sub/chat/room/{roomId}`를 구독한다. `StompAuthInterceptor`가 연결 요청(handshake)의 쿠키로 인증된 회원인지와 구독하는 방의 참가자인지를 검사하고, 허용한 주소 말고는 거절한다. 서버와 프론트는 10초마다 신호(heartbeat)를 주고받는다. 연결이 끊기면 프론트가 3초마다 다시 연결하고, 연결한 뒤 메시지 목록을 불러와 놓친 메시지를 채운다.
 3. 메시지는 `/pub/chat.sendMessage`로 방 번호와 내용만 보낸다. 서버는 발신자를 인증 주체로, 수신자와 판매글을 채팅방 정보로 정한다. 이어서 유해 표현을 검사하고 저장한 뒤 방 구독자에게 전달하고, 수신자에게 SSE 알림을 보낸다.
 4. 예약은 REST(`/api/chat/rooms/{roomId}/reservation`)로 요청 → 수락 → 완료 또는 취소한다.
 5. 판매글 상태(`for_sale`, `reserved`, `sold_out`)는 **프론트가 예약 API 다음에 따로 호출해서** 바꾼다.
@@ -95,11 +97,11 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 
 ### 알림 (SSE)
 
-`EventSource`는 헤더를 붙일 수 없어서 토큰을 쿼리(`?token=`)로 보낸다.
-`JwtAuthFilter`는 이 경로에서만 쿼리의 토큰을 읽고, 다른 API와 같은 검사를 한다. 인증하지 못하면 401이다.
+다른 API와 같은 쿠키로 인증하고, 인증하지 못하면 401이다. 헤더와 채팅방은 `shared/api/notifications.ts`의 연결 하나를 함께 쓴다.
+서버가 거절하면 `/api/my/profile`을 먼저 불러 토큰을 재발급한 뒤 다시 연결한다. 끊긴 동안 온 알림은 다시 보내지 않는다.
 서버는 emitter를 메모리에 보관하므로 인스턴스가 1개라는 전제에서만 동작한다.
 
-알려진 결함: OPS-03, FE-32.
+알려진 결함: OPS-03, SEC-21.
 
 ## 배포
 

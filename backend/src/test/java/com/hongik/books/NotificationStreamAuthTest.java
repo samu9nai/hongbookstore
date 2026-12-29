@@ -11,6 +11,7 @@ import com.hongik.books.domain.user.repository.DeactivatedUserRepository;
 import com.hongik.books.domain.user.repository.UserRepository;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -73,7 +74,7 @@ class NotificationStreamAuthTest {
 
     @Test
     void 유효한_토큰의_주인은_자기_알림을_받는다() throws Exception {
-        MvcResult result = mvc.perform(get(STREAM).param("token", jwtTokenProvider.createAccessToken(user.getId())))
+        MvcResult result = mvc.perform(get(STREAM).cookie(new Cookie("access_token", jwtTokenProvider.createAccessToken(user.getId()))))
                 .andExpect(status().isOk())
                 .andExpect(request().asyncStarted())
                 .andReturn();
@@ -129,13 +130,13 @@ class NotificationStreamAuthTest {
     }
 
     @Test
-    void 다른_API는_쿼리의_토큰을_받지_않는다() throws Exception {
-        mvc.perform(get("/api/my/profile").param("token", jwtTokenProvider.createAccessToken(user.getId())))
-                .andExpect(status().isFound());
+    void 주소의_토큰은_받지_않는다() throws Exception {
+        mvc.perform(get(STREAM).param("token", jwtTokenProvider.createAccessToken(user.getId())))
+                .andExpect(status().isUnauthorized());
     }
 
     private void assertRejected(String token) throws Exception {
-        mvc.perform(get(STREAM).param("token", token)).andExpect(status().isUnauthorized());
+        mvc.perform(get(STREAM).cookie(new Cookie("access_token", token))).andExpect(status().isUnauthorized());
         assertThat(emitterRepository.get(user.getId())).isEmpty();
     }
 

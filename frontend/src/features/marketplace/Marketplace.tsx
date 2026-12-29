@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useContext
+} from 'react'
 import styled, { keyframes } from 'styled-components'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -14,6 +20,7 @@ import {
 } from '@/shared/ui'
 import type { AxiosError } from 'axios'
 import api from '@/shared/api/client'
+import { AuthCtx } from '@/shared/contexts/AuthContext'
 import type { SalePostSummary } from './types'
 
 /** 목록 응답의 페이지 정보. 백엔드는 Spring Page를 보낸다 */
@@ -1032,6 +1039,7 @@ const BookImageWithFallback = ({
 const Marketplace = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { isLoggedIn } = useContext(AuthCtx)
 
   // API 데이터 상태
   const [posts, setPosts] = useState<SalePostSummary[]>([]) // API로부터 받아온 게시글 목록
@@ -1066,13 +1074,13 @@ const Marketplace = () => {
   // 내가 찜한 글 목록을 불러와서 Set에 저장하는 함수
   const fetchMyLikes = useCallback(async () => {
     // 로그인 상태가 아니면 실행하지 않음
-    if (!localStorage.getItem('accessToken')) return
+    if (!isLoggedIn) return
     try {
       const likes = await api.get<{ postId: number }[]>('/my/likes')
       const likedIds = new Set(likes.map(post => post.postId))
       setLikedPostIds(likedIds)
     } catch {}
-  }, [])
+  }, [isLoggedIn])
 
   // API 호출 로직
   const fetchPosts = useCallback(
@@ -1188,7 +1196,7 @@ const Marketplace = () => {
   // 찜하기/찜취소 핸들러
   const handleLikeToggle = async (e: React.MouseEvent, postId: number) => {
     e.stopPropagation() // 카드 클릭 이벤트 전파 방지
-    if (!localStorage.getItem('accessToken')) {
+    if (!isLoggedIn) {
       alert('로그인이 필요한 기능이에요! 😊')
       void navigate('/login')
       return

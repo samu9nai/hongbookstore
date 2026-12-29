@@ -18,14 +18,11 @@ import {
 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import type { AxiosError } from 'axios'
-import Stomp, { type Client } from 'stompjs'
+import { Client } from '@stomp/stompjs'
 import { AuthCtx } from '@/shared/contexts/AuthContext'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import {
-  startNotificationStream,
-  stopNotificationStream
-} from '@/shared/api/notifications'
+import { subscribeNotifications } from '@/shared/api/notifications'
 import api, { type ApiResponse } from '@/shared/api/client'
 import {
   acceptReservation,
@@ -392,6 +389,12 @@ const ChatInput = styled.div`
   @media (max-width: 600px) {
     padding: 8px;
   }
+`
+
+const ConnectionNotice = styled.div`
+  margin-bottom: 0.75rem;
+  color: #92400e;
+  font-size: 0.9rem;
 `
 
 const InputContainer = styled.div`
@@ -1625,6 +1628,24 @@ const resolveWsEndpoint = () => {
 }
 
 const WS_ENDPOINT = resolveWsEndpoint()
+const RECONNECT_DELAY_MS = 3000
+
+type ChatConnection = 'connecting' | 'connected' | 'reconnecting' | 'refused'
+
+/**
+ * 아직 없는 메시지만 messageId 순서에 맞춰 넣는다. 재연결하면 같은 메시지가 목록 조회와 실시간으로
+ * 모두 올 수 있고, 새 메시지가 놓친 메시지보다 먼저 올 수도 있다
+ */
+const mergeMessages = (prev: ChatMessage[], incoming: ChatMessage[]) => {
+  const merged = [...prev]
+  for (const message of incoming) {
+    const id = message.messageId ?? 0
+    if (merged.some(m => m.messageId === id)) continue
+    const next = merged.findIndex(m => (m.messageId ?? 0) > id)
+    merged.splice(next < 0 ? merged.length : next, 0, message)
+  }
+  return merged
+}
 
 // ✅ WS 호스트를 전역에 심어 SSE가 재사용하도록
 try {
@@ -1773,6 +1794,7 @@ const ChatRoom = () => {
   const [sellerId, setSellerId] = useState<number | null>(null)
 
   const stompClient = useRef<Client | null>(null)
+  const [connection, setConnection] = useState<ChatConnection>('connecting')
   const lastAttemptedMessageRef = useRef('')
   const { user } = useContext(AuthCtx)
   const currentUserId = user?.id
@@ -1979,20 +2001,40 @@ const ChatRoom = () => {
 
   /* -------------------------------- STOMP -------------------------------- */
   useEffect(() => {
-    const token = localStorage.getItem('accessToken')
-    if (!roomId || !token) return
-    if (stompClient.current?.connected) return
+    if (!roomId) return
 
-    const ws = new WebSocket(WS_ENDPOINT)
-    const stomp = Stomp.over(ws)
-    stomp.debug = () => {}
+    let active = true // 방을 옮긴 뒤 이전 연결이 보내는 이벤트를 무시한다
+    const client = new Client({
+      brokerURL: WS_ENDPOINT,
+      reconnectDelay: RECONNECT_DELAY_MS,
+      // 서버가 응답 없이 멈추면 종료 응답을 기다리지 않고 끊긴 것으로 처리한다
+      discardWebsocketOnCommFailure: true,
+      // 서버는 연결할 때 쿠키를 확인한다. 이 요청이 만료된 access 토큰을 먼저 재발급한다
+      beforeConnect: async () => {
+        await api.get('/my/profile').catch(() => {})
+      }
+    })
+    stompClient.current = client
 
-    stomp.connect({ Authorization: `Bearer ${token}` }, () => {
-      stomp.subscribe(`/sub/chat/room/${roomId}`, message => {
-        const newMessage = JSON.parse(message.body)
-        setMessages(prev => [...prev, newMessage])
+    client.onWebSocketClose = () => {
+      if (active) setConnection('reconnecting')
+    }
+
+    client.onStompError = () => {
+      // 연결하기 전에 거절당한 것이면 라이브러리가 잠시 뒤 다시 연결한다
+      if (!client.connected) return
+      // 구독이나 전송을 거절당했다. 다시 연결해도 결과가 같다
+      active = false
+      setConnection('refused')
+      void client.deactivate()
+    }
+
+    client.onConnect = () => {
+      client.subscribe(`/sub/chat/room/${roomId}`, message => {
+        const received: ChatMessage = JSON.parse(message.body)
+        setMessages(prev => mergeMessages(prev, [received]))
       })
-      stomp.subscribe('/user/queue/chat-errors', frame => {
+      client.subscribe('/user/queue/chat-errors', frame => {
         try {
           const payload = JSON.parse(frame.body)
           const serverMessage = payload?.message
@@ -2047,25 +2089,29 @@ const ChatRoom = () => {
           /* ignore */
         }
       })
-      stompClient.current = stomp
-    })
+      setConnection('connected')
+
+      // 끊긴 동안 온 메시지를 채운다. 구독한 뒤에 불러와야 그 사이의 메시지를 놓치지 않는다
+      api
+        .get<ChatMessage[]>(`/chat/room/${roomId}/messages`)
+        .then(loaded => {
+          if (active) setMessages(prev => mergeMessages(prev, loaded))
+        })
+        .catch(() => {})
+    }
+
+    client.activate()
 
     return () => {
-      try {
-        stomp.disconnect(() => {
-          stompClient.current = null
-        })
-      } catch {
-        stompClient.current = null
-      }
+      active = false
+      stompClient.current = null
+      setConnection('connecting')
+      void client.deactivate()
     }
   }, [roomId, t])
 
   /* ----------------------------- ✅ SSE 구독 ----------------------------- */
   useEffect(() => {
-    const token = localStorage.getItem('accessToken') || ''
-    if (!token) return
-
     const handleNotify = (evt: unknown) => {
       try {
         const data = (
@@ -2151,15 +2197,7 @@ const ChatRoom = () => {
       }
     }
 
-    const handleError = () => {
-      /* no-op, 자동 재연결 */
-    }
-
-    startNotificationStream(handleNotify, handleError)
-
-    return () => {
-      stopNotificationStream()
-    }
+    return subscribeNotifications(handleNotify)
     // buildReservationText는 렌더링마다 새로 만들어 넣으면 렌더링마다 SSE를 다시 구독한다
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- roomId·t가 바뀔 때만 다시 구독한다
   }, [roomId, t])
@@ -2182,7 +2220,7 @@ const ChatRoom = () => {
     }
     if (!roomId) return
     const client = stompClient.current
-    if (!client || !client.connected) return
+    if (!client?.connected) return // 쓰던 글을 남긴다. 화면이 연결 상태를 알린다
 
     const trimmed = newMessage.trim()
     lastAttemptedMessageRef.current = trimmed
@@ -2192,7 +2230,10 @@ const ChatRoom = () => {
       message: trimmed
     }
 
-    client.send('/pub/chat.sendMessage', {}, JSON.stringify(msgPayload))
+    client.publish({
+      destination: '/pub/chat.sendMessage',
+      body: JSON.stringify(msgPayload)
+    })
     setNewMessage('')
     setBlockedMessage('')
     setProfanityWarning('')
@@ -3525,6 +3566,11 @@ const ChatRoom = () => {
         </ChatMessages>
 
         <ChatInput>
+          {(connection === 'reconnecting' || connection === 'refused') && (
+            <ConnectionNotice role="status">
+              {t(`chat.connection.${connection}`)}
+            </ConnectionNotice>
+          )}
           {profanityNoticeActive && (
             <ProfanityWarning>
               <LucideCircleAlert />
@@ -3578,7 +3624,11 @@ const ChatRoom = () => {
             <SendButton
               onClick={handleSendMessage}
               disabled={
-                !newMessage.trim() || loading || hasProfanity || !roomId
+                !newMessage.trim() ||
+                loading ||
+                hasProfanity ||
+                !roomId ||
+                connection !== 'connected'
               }>
               <LucideSend />
             </SendButton>

@@ -1,9 +1,15 @@
+import api from './client'
+
 /** 서버가 보낸 알림. JSON이면 파싱한 값, 아니면 원문 문자열이다 */
 export type NotificationHandler = (event: unknown) => void
-export type NotificationErrorHandler = (error: unknown) => void
 
-let _es: EventSource | null = null // 단일 SSE 연결
-let _retryTimer: ReturnType<typeof setTimeout> | null = null // 재연결 타이머
+const RETRY_DELAY_MS = 3000
+
+// 헤더와 채팅방이 연결 하나를 함께 쓴다
+const handlers = new Set<NotificationHandler>()
+let source: EventSource | null = null
+let retryTimer: ReturnType<typeof setTimeout> | null = null
+let rejected = false // 직전 연결을 서버가 거절했는지
 
 function safeEnv(): Partial<ImportMetaEnv> {
   try {
@@ -65,88 +71,66 @@ function resolveBackendOrigin(): string | null {
   return typeof window !== 'undefined' ? window.location.origin : null
 }
 
-function buildStreamUrl(token: string): string | null {
-  const origin = resolveBackendOrigin()
-  if (!origin) return null
-  const base = origin.replace(/\/+$/, '')
-  return `${base}/api/notifications/stream${token ? `?token=${encodeURIComponent(token)}` : ''}`
-}
-
-export function startNotificationStream(
-  onEvent?: NotificationHandler,
-  onError?: NotificationErrorHandler
-): EventSource | null {
-  // 브라우저 환경 가드
-  if (typeof window === 'undefined' || typeof EventSource === 'undefined') {
-    return null
-  }
-
-  // 이미 열려있으면 그대로 반환(중복 연결 방지)
-  if (_es) return _es
-
-  const token =
-    (typeof localStorage !== 'undefined' &&
-      (localStorage.getItem('accessToken') ||
-        localStorage.getItem('jwt') ||
-        localStorage.getItem('token'))) ||
-    ''
-
-  const url = buildStreamUrl(token)
-  if (!url) return null
-
+const parse = (data: string): unknown => {
   try {
-    _es = new EventSource(url, { withCredentials: false })
-  } catch (err) {
-    onError?.(err)
-    return null
+    return JSON.parse(data)
+  } catch {
+    return data
   }
-
-  // 서버가 "notification" 타입 이벤트를 보낼 때
-  const handleNotification = (e: MessageEvent<string>) => {
-    try {
-      onEvent?.(JSON.parse(e.data))
-    } catch {
-      onEvent?.(e.data)
-    }
-  }
-  _es.addEventListener('notification', handleNotification)
-
-  // 기본 message 핸들링
-  _es.onmessage = e => {
-    try {
-      onEvent?.(JSON.parse(e.data))
-    } catch {
-      onEvent?.(e.data)
-    }
-  }
-
-  _es.onerror = err => {
-    try {
-      _es?.close()
-    } catch {}
-    _es = null
-
-    if (_retryTimer) clearTimeout(_retryTimer)
-    _retryTimer = setTimeout(() => {
-      _retryTimer = null
-      startNotificationStream(onEvent, onError)
-    }, 3000)
-
-    onError?.(err)
-  }
-
-  return _es
 }
 
-export function stopNotificationStream(): void {
-  if (_retryTimer) {
-    clearTimeout(_retryTimer)
-    _retryTimer = null
+function open(): void {
+  const origin = resolveBackendOrigin()
+  if (!origin) return
+
+  // 백엔드 주소로 바로 연결하므로 쿠키를 보내려면 withCredentials가 필요하다
+  const stream = new EventSource(`${origin}/api/notifications/stream`, {
+    withCredentials: true
+  })
+  source = stream
+  stream.addEventListener('notification', (e: MessageEvent<string>) => {
+    const event = parse(e.data)
+    handlers.forEach(handler => handler(event))
+  })
+  stream.onopen = () => {
+    rejected = false
   }
-  if (_es) {
-    try {
-      _es.close()
-    } catch {}
-    _es = null
+  stream.onerror = () => {
+    // 연결이 끊긴 것이면 브라우저가 스스로 다시 연결한다. 서버가 거절하면(401 등) CLOSED가 된다
+    if (stream.readyState !== EventSource.CLOSED || source !== stream) return
+    source = null
+    // 처음 거절당하면 대개 access 토큰이 만료된 것이다. 그동안 온 알림을 놓치므로 바로 다시 연결한다
+    retryTimer = setTimeout(() => void reopen(), rejected ? RETRY_DELAY_MS : 0)
+    rejected = true
+  }
+}
+
+// EventSource는 상태 코드를 알려 주지 않는다. 회원 정보를 먼저 불러와, 401이면 공통 클라이언트가
+// 토큰을 재발급하거나 로그인 화면으로 보내게 한다
+async function reopen(): Promise<void> {
+  try {
+    await api.get('/my/profile')
+  } catch {
+    // 서버가 잠시 멈춘 경우다. 아래에서 다시 연결해 본다
+  }
+  retryTimer = null
+  if (handlers.size > 0 && !source) open()
+}
+
+/** 알림을 구독한다. 돌려준 함수를 부르면 구독을 끝내고, 마지막 구독이면 연결도 닫는다 */
+export function subscribeNotifications(
+  handler: NotificationHandler
+): () => void {
+  handlers.add(handler)
+  if (!source && !retryTimer) open()
+
+  return () => {
+    handlers.delete(handler)
+    if (handlers.size > 0) return
+    if (retryTimer) clearTimeout(retryTimer)
+    retryTimer = null
+    rejected = false
+    source?.close()
+    source = null
   }
 }

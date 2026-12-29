@@ -66,7 +66,7 @@ export const useLocation = () => {
 }
 
 export const LocationProvider = ({ children }: { children?: ReactNode }) => {
-  const { user, token } = useContext(AuthCtx)
+  const { user, isLoggedIn } = useContext(AuthCtx)
   const userKey = user?.id ? String(user.id) : 'guest'
   const LS_LOCATIONS_KEY = `userLocations:${userKey}`
   const LS_LOCATION_KEY = `userLocation:${userKey}`
@@ -124,8 +124,7 @@ export const LocationProvider = ({ children }: { children?: ReactNode }) => {
 
   // 서버 동기화: 로그인 상태면 서버에서 목록을 불러와 반영
   useEffect(() => {
-    const currentToken = token || localStorage.getItem('accessToken')
-    if (!currentToken || !user?.id) return // 비로그인 시 로컬 유지
+    if (!user?.id) return // 비로그인 시 로컬 유지
     void (async () => {
       try {
         const res = await api.get<LocationsResponse>('/my/locations')
@@ -150,7 +149,7 @@ export const LocationProvider = ({ children }: { children?: ReactNode }) => {
         }
       } catch {}
     })()
-  }, [user?.id, token])
+  }, [user?.id])
 
   // 사용자 변경 시, 사용자별 저장소에서 최신 로컬값 로드
   useEffect(() => {
@@ -165,8 +164,7 @@ export const LocationProvider = ({ children }: { children?: ReactNode }) => {
 
   // 기본 위치 설정
   const setDefaultLocation = async (locationId: number) => {
-    const token = localStorage.getItem('accessToken')
-    if (token) {
+    if (isLoggedIn) {
       try {
         await api.patch(`/my/locations/${locationId}/default`)
         const server = await api.get<LocationsResponse>('/my/locations')
@@ -199,8 +197,7 @@ export const LocationProvider = ({ children }: { children?: ReactNode }) => {
 
   // 위치 추가
   const addLocation = async (location: NewLocation) => {
-    const token = localStorage.getItem('accessToken')
-    if (token) {
+    if (isLoggedIn) {
       try {
         const payload = {
           name: location.name,
@@ -242,8 +239,7 @@ export const LocationProvider = ({ children }: { children?: ReactNode }) => {
 
   // 위치 삭제
   const deleteLocation = async (locationId: number) => {
-    const token = localStorage.getItem('accessToken')
-    if (token) {
+    if (isLoggedIn) {
       try {
         await api.delete(`/my/locations/${locationId}`)
         const server = await api.get<LocationsResponse>('/my/locations')
@@ -311,8 +307,7 @@ export const LocationProvider = ({ children }: { children?: ReactNode }) => {
     updateCurrentLocation,
     getDefaultLocation,
     updateLocation: async (id, partial) => {
-      const token = localStorage.getItem('accessToken')
-      if (token) {
+      if (isLoggedIn) {
         try {
           await api.patch(`/my/locations/${id}`, partial)
           const server = await api.get<LocationsResponse>('/my/locations')

@@ -20,26 +20,24 @@
 
 ## 다음 작업 순서 (제안)
 
-1. **SEC-06, FE-05**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03). 만료된 토큰에 401을 보내야 재발급할 수 있으므로 SEC-20을 함께 고친다. 채팅 연결의 인증이 바뀌므로 채팅 라이브러리도 이때 바꾼다. 알림 구독 코드를 함께 고치므로 FE-32를 같이 또는 바로 다음에 정리한다. 회원 ID 입력 창(FE-33)도 함께 지운다.
-2. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
-3. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. 동시 요청은 `@MySqlTest`로 재현한다. D-01, D-02 결정이 필요하다.
-4. **UX-03, UX-04**: 접근성과 오류 화면을 고치고 알림·확인 창을 통일한다.
-5. **UX-05, FE-06, FE-35**: 큰 화면을 나누면서 스타일을 Tailwind로 옮기고, 서버 데이터를 TanStack Query로 관리한다(D-13).
-6. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
-7. **FE-34**: 책 표지 보정과 ISBN 인식을 실험한다(D-15). 그 뒤에 Next.js 도입을 다시 정한다(D-14).
+1. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
+2. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. 동시 요청은 `@MySqlTest`로 재현한다. D-01, D-02 결정이 필요하다.
+3. **UX-03, UX-04**: 접근성과 오류 화면을 고치고 알림·확인 창을 통일한다.
+4. **UX-05, FE-06, FE-35**: 큰 화면을 나누면서 스타일을 Tailwind로 옮기고, 서버 데이터를 TanStack Query로 관리한다(D-13).
+5. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
+6. **FE-34**: 책 표지 보정과 ISBN 인식을 실험한다(D-15). 그 뒤에 Next.js 도입을 다시 정한다(D-14).
 
 ## 보안 (SEC)
 
 | ID | 우선 | 상태 | 문제 | 위치 | 출처 |
 |---|---|---|---|---|---|
-| SEC-06 | P1 | 대기 (#110) | 로그인 성공 시 access·refresh 토큰을 URL 쿼리로 전달하고 프론트가 localStorage에 저장한다. 재발급 API가 없고, 로그아웃이 refresh 토큰을 폐기하지 않는다. HttpOnly 쿠키로 옮긴다(D-03). `client.ts`는 요청에 `Authorization` 헤더가 있을 때만 401을 로그아웃으로 처리하므로 이 조건도 함께 바꾼다([PR #128 리뷰](reviews/2026-12-29-gemini-pr128.md)) | `security/oauth/handler/OAuth2LoginSuccessHandler.java:52` | C-6, H-02 |
 | SEC-08 | P1 | 대기 | 소셜 계정을 이메일만으로 합친다. provider·providerId를 저장하지 않고, Kakao의 이메일 인증 여부를 확인하지 않는다 | `security/oauth/CustomOAuth2UserService.java:66` | C-9 |
 | SEC-10 | P1 | 대기 | 업로드 파일의 확장자와 Content-Type을 클라이언트 값 그대로 저장한다. GCS 구현은 #72에서 지웠다 | `common/util/LocalStorageUtil.java:38` | C-10 |
 | SEC-11 | P2 | 대기 | 외부 지도 API 프록시(`/api/naver/**`, `/api/directions/**`)를 로그인 없이 호출할 수 있어 API 쿼터를 소모시킬 수 있다 | `config/SecurityConfig.java` | C-11 |
 | SEC-12 | P2 | 대기 | 기본 프로필이 `dev`이고, dev 프로필은 actuator 엔드포인트를 모두 노출한다 | `backend/src/main/resources/application.yml:5`, `:234` | C |
 | SEC-17 | P2 | 대기 | 구해요 댓글 응답이 작성자 `userId`를 그대로 내보낸다. 댓글 목록은 로그인 없이 조회할 수 있어 "익명N"을 사용자 ID와 연결할 수 있다. 프론트가 본인 댓글 판정에 `userId`를 쓰므로 응답 계약(예: 본인 여부 필드)과 함께 정해야 한다 | `domain/comment/service/WantedCommentService.java:73`, `domain/comment/dto/WantedCommentDto.java:36`, `frontend/src/features/wanted/WantedComments.tsx:240` | [PR #82 리뷰](reviews/2026-10-29-claude-pr82.md) (실행 확인) |
 | SEC-18 | P3 | 대기 | `PUT /api/wanted/**`만 역할 규칙이 없어 `anyRequest().authenticated()`가 적용된다. `POST`·`DELETE`와 달리 학생 인증을 하지 않은 `USER` 역할도 통과한다. 서비스가 소유자 검사를 하므로 남의 글은 고칠 수 없다 | `config/SecurityConfig.java:108`, `:117` | [PR #82 리뷰](reviews/2026-10-29-claude-pr82.md) (소스 확인) |
-| SEC-20 | P2 | 대기 | 토큰이 없거나 만료된 요청에 백엔드가 401이 아니라 `/login`으로 가는 302를 보낸다. 백엔드에는 `/login` 화면이 없어 따라간 요청은 500으로 끝난다. 프론트의 공통 클라이언트는 401일 때만 로그아웃하므로, 사용 중에 토큰이 만료되면 화면마다 다른 오류를 보여 준다. 완료 조건: ① `/api/**`는 인증이 없으면 401을 보낸다 ② 만료된 토큰을 보낸 화면이 로그인 화면으로 이동한다. 고친 뒤 `application.yml`의 `use-relative-redirects: false`를 지운다(PR #93). SEC-06과 함께 고친다 | `config/SecurityConfig.java`, `frontend/src/shared/api/client.ts` | #127 (실행 확인) |
+| SEC-21 | P3 | 대기 | 로그아웃하거나 토큰이 만료돼도 이미 연 WebSocket과 알림 구독은 끊기지 않는다. 인증을 연결할 때만 확인하기 때문이다. 로그아웃한 탭은 화면을 옮기며 연결을 닫지만, 다른 탭은 연결이 끝날 때까지 메시지를 받는다. 알림 구독은 30분 뒤 끝나고 WebSocket에는 제한이 없다 | `auth/jwt/StompAuthInterceptor.java`, `domain/notification/service/NotificationService.java:25` | #110 (소스 확인) |
 
 ## 거래 정합성 (TXN)
 
@@ -68,7 +66,6 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | ID | 우선 | 상태 | 문제 | 위치 | 출처 |
 |---|---|---|---|---|---|
 | FE-02 | P2 | 대기 | `AuthProvider`가 두 번 감싸져 있다 | `frontend/src/app/main.tsx:10`, `frontend/src/app/App.tsx:88` | H-05 |
-| FE-05 | P2 | 대기 | 유지보수가 끝난 `stompjs` 2.3.3을 쓴다. `@stomp/stompjs`로 바꾼다(D-13). 서버가 연결을 거절하거나 연결이 끊겨도 다시 연결하거나 알리지 않고, 전송 버튼을 눌러도 아무 일이 없다(D-M의 전송 실패 처리) | `frontend/src/features/chat/ChatRoom.tsx:21`, `:1990`, `:2185` | C |
 | FE-06 | P2 | 대기 | 2,000줄이 넘는 화면 컴포넌트(PostWrite, ChatRoom)와 약 1,038 kB 메인 JS 청크. 라우트 단위 코드 분할이 없다. 화면을 나눌 때 스타일도 Tailwind로 옮긴다(D-13) | `frontend/src/features/marketplace/PostWrite.tsx`, `frontend/src/features/chat/ChatRoom.tsx`, `frontend/src/app/App.tsx` | C, H-05 |
 | FE-08 | P3 | 대기 | Vite+(`vp`)로 옮길지 검토한다. 지금 쓰는 Vite·Vitest·oxlint·tsgolint가 Vite+에 들어 있어 `vp migrate`로 옮길 수 있다. oxfmt 1.0과 Vite+ 안정화 이후에 판단한다 | `frontend/` | D-H |
 | FE-12 | P3 | 대기 | `getOrCreateChatRoom`이 실제 API 대신 가짜 응답(`chat_<bookId>_<시각>`)을 돌려준다. `ChatList`의 `?bookId=` 처리가 이 값으로 존재하지 않는 채팅방으로 이동한다. 지금은 이 주소를 만드는 링크가 없다 | `frontend/src/features/chat/api/chat.ts:7`, `frontend/src/features/chat/ChatList.tsx:677` | #44 |
@@ -87,8 +84,6 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | FE-29 | P3 | 대기 | 채팅방 헤더의 상대 이름이 항상 `학생`이고, 책 제목 자리에 첫 메시지 문장이 보인다. 헤더는 서버가 보내지 않는 `messages[0].sender`로 `김학생`/`학생`을 고르고, 첫 메시지를 ` - `로 잘라 책 제목으로 쓴다. 가짜 응답을 넣은 브라우저에서 확인했다 | `frontend/src/features/chat/ChatRoom.tsx:2719` | #66 (실행 확인) |
 | FE-30 | P3 | 대기 | 번역 키 비교 스크립트 `check_keys.js`가 실행되지 않는다. `frontend/package.json`이 `"type": "module"`인데 스크립트는 `require`를 써서 `node check_keys.js`가 `ReferenceError: require is not defined in ES module scope`로 끝난다. 앱이 가져오지 않는 Node 스크립트라 TS 전환과 `allowJs` 해제(#68)에서 빠졌다. 고칠지(ESM·TS로 바꾸고 `src` 밖으로 옮기기) 지울지 정해야 한다 | `frontend/src/app/locales/check_keys.js` | #68 (실행 확인) |
 | FE-31 | P3 | 대기 | 채팅방이 없을 때 채팅 목록에 번역 문구 대신 키 이름 `chat.noChatRooms`·`chat.noChatRoomsDesc`가 보인다. 네 언어의 번역 파일에는 두 키가 `chat`이 아니라 `mypage` 아래에 있다. 예약 창의 중간지점 추천이 쓰는 `chat.noPathFound`는 번역 파일에 없어 알림에 키 이름이 보인다(#127, 실행 확인) | `frontend/src/features/chat/ChatList.tsx:1048`, `frontend/src/app/locales/ko/translation.json:1173` | #91 (실행 확인) |
-| FE-32 | P2 | 대기 | 알림 구독의 재연결과 공유가 어긋난다. ① 토큰이 만료돼 401을 받아도 3초마다 끝없이 재시도한다. `EventSource`는 401이면 `readyState`가 2(CLOSED), 연결이 끊기면 0(CONNECTING)이라 구분할 수 있다 ② 헤더가 로그아웃 때 연결을 닫지만 `_es`를 비우지 않아, 새로고침 없이 다시 로그인하면 닫힌 연결을 돌려받아 알림이 오지 않는다 ③ 헤더와 채팅방이 연결 하나를 나눠 쓴다. 먼저 연 쪽의 처리기만 등록되고, 채팅방을 나가면 헤더의 구독도 끊긴다 | `frontend/src/shared/api/notifications.ts:85`, `:124`, `frontend/src/shared/layout/Header.tsx:1000`, `frontend/src/features/chat/ChatRoom.tsx:2158` | #99 (①의 상태값은 실행 확인, 나머지는 소스 확인) |
-| FE-33 | P2 | 대기 | 구해요 글쓰기가 저장된 회원 ID와 토큰이 없으면 "테스트용 userId를 입력하세요" 창을 띄운다. 서버는 이 값을 신원으로 쓰지 않는다(SEC-02). SEC-06에서 토큰을 읽을 수 없게 되면 로그인한 회원에게도 뜰 수 있어 함께 지운다 | `frontend/src/features/wanted/WantedWrite.tsx:102`, `:831` | #112 (소스 확인) |
 | FE-34 | P3 | 대기 | 판매글에 사진을 올릴 때 표지를 직접 자르고 책 정보를 손으로 입력해야 한다. OpenCV로 표지 보정과 ISBN 바코드 인식을 실험한다(D-15). 완료 조건: ① 실제 책 사진 30장으로 성공률과 처리 시간을 잰다 ② 결과를 보고 넣을지 정한다 ③ 넣는다면 글쓰기 화면에서만 불러오고, 실패하면 손으로 모서리를 맞출 수 있다. 브라우저용 OpenCV 패키지는 압축을 풀면 약 15 MB다 | `frontend/src/features/marketplace/PostWrite.tsx` | #116, D-15 |
 | FE-35 | P2 | 대기 | 화면마다 로딩, 오류, 새로고침을 따로 처리한다. FE-03 뒤에 TanStack Query를 넣고 FE-06에서 나누는 화면부터 옮긴다(D-13). 옮긴 화면에서는 `react/set-state-in-effect` 무시 주석(2026-12-29 기준 26곳)도 지운다 | `frontend/src/features` | #116 (소스 확인), D-13 |
 | FE-36 | P2 | 대기 | 판매글 수정 화면에서 거래 위치를 바꿔도 저장되지 않는다. 화면이 교내·교외 위치를 요청에 넣지 않고, 서버의 수정 요청 DTO에도 두 필드가 없다. 위치를 넣어 `PATCH`를 보내도 200이 오고 값은 그대로다. 완료 조건: 수정한 위치가 상세 API에 보인다 | `frontend/src/features/marketplace/PostWrite.tsx`, `domain/post/dto/SalePostUpdateRequestDTO.java` | #127 (실행 확인) |
@@ -144,6 +139,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | BE-12 | P2 | 대기 | 내 위치·사용자 장소 분류·신고 API의 권한 검사 테스트가 없다(BE-03에서 나눔). 완료 조건: ① 다른 회원의 위치와 장소 분류를 조회·수정·삭제할 수 없다는 테스트 ② 신고 조회는 관리자만 할 수 있다는 테스트. 신고 삭제는 `SecurityConfig`에 규칙만 있고 API가 없다. 403·404를 확인하려면 BE-13을 먼저 고친다 | `domain/location/service/MyLocationService.java:63`, `domain/usercategory/service/UserCategoryService.java:43`, `config/SecurityConfig.java` | H-07 (소스 확인) |
 | BE-13 | P2 | 대기 | 서비스가 `ResponseStatusException`으로 알린 404·403이 500으로 나간다. 포괄 예외 처리기가 모두 서버 오류로 바꾼다. 없는 장소 분류와 없는 장소 후기를 삭제하는 요청에서 500을 확인했다. 원인이 BE-04와 같아 함께 고칠 수 있다 | `common/exception/GlobalExceptionHandler.java:127`, `domain/usercategory/service/UserCategoryService.java:57`, `domain/review/place/service/PlaceReviewService.java:108`, `domain/report/service/ReportService.java:97` | #109 (404는 실행 확인, 403은 소스 확인) |
 | BE-14 | P3 | 대기 | 외부 API 호출에 `RestTemplate`(4개 클래스)과 `WebClient`(2개 클래스)를 섞어 쓴다. `RestClient`로 통일하고, 필요 없어진 WebFlux 의존성을 지운다(D-12). Spring Framework 7.1이 `RestTemplate`을 제거 예정으로 표시해 컴파일 경고가 나온다(PR #93) | `common/controller/NaverApiController.java`, `common/controller/DirectionController.java`, `domain/weather/kma/KmaClient.java`, `domain/place/service/PlaceService.java`, `domain/book/client/KakaoBookApiClient.java`, `moderation/toxic/ToxicFilterClient.java` | #116 (소스 확인), D-12 |
+| BE-19 | P2 | 대기 | `GET /api/posts`를 `sort` 없이 부르면 500이다. `@PageableDefault(sort = "createdAt,desc")`가 `createdAt,desc`를 필드 이름으로 읽는다. 화면은 항상 `sort`를 보내서 드러나지 않는다. `direction = DESC`로 나눠 적으면 된다 | `domain/post/controller/SalePostController.java:42` | #110 (실행 확인) |
 | OPS-02 | P2 | 대기 | DB 트랜잭션 안에서 외부 저장소에 업로드하고, 커밋 전에 알림을 보낸다 | `domain/post/service/SalePostService.java:41`, `:332`, `domain/chat/service/ChatReservationService.java` | H-06 |
 | OPS-03 | P2 | 대기 | STOMP simple broker와 SSE emitter가 프로세스 메모리에 있어 인스턴스 1개에서만 동작한다. 이 전제를 문서와 설정에 명시해야 한다 | `config/WebSocketConfig.java`, `domain/notification/sse/EmitterRepository.java` | H-06 |
 | OPS-05 | P2 | 대기 | WebClient 하나를 위해 webflux 전체를 쓴다. Boot 4.1에서 `spring-boot-starter-webclient`를 더했지만 webflux도 남아 있다(#78). macOS 전용 netty 의존성이 운영 빌드에 들어간다. `RestTemplate`에 제한 시간이 없다 | `backend/build.gradle.kts:36`, `:39`, `config/RestTemplateConfig.java` | C |
@@ -168,6 +164,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | SEC-03 | #100 | 알림 구독(SSE)이 `JwtAuthFilter`의 서명·만료·로그아웃·탈퇴 검사를 거친다. 인증하지 못하면 401이고 구독을 등록하지 않는다 | C-3, `NotificationStreamAuthTest` (#99) |
 | SEC-04 | #84, #102 | 채팅 REST API(#84)와 STOMP(#102)가 방 참가자를 확인한다. STOMP는 연결할 때 JWT를 검사하고, 발신자·수신자·판매글을 서버가 정한다. 허용한 주소만 구독·전송할 수 있다 | C-4, H-01, `ChatRoomAccessTest`, `ChatStompAccessTest` (#101) |
 | SEC-05 | #105 | OAuth 인가 요청 쿠키를 Java 역직렬화하지 않고 정해진 필드의 JSON으로 읽는다. 읽을 수 없는 쿠키는 로그인 실패로 처리한다 | C-5, `OAuth2LoginCookieTest` (#103) |
+| SEC-06 | #134 | access·refresh 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만들었다. 쓴 refresh 토큰과 로그아웃한 토큰을 거절한다(D-03) | C-6, H-02, `AuthCookieTest`, `api-auth.spec.ts`, 브라우저 확인 (#110) |
 | SEC-07 | #111 | 토큰에 `type` 클레임을 넣어 REST API·알림 구독·실시간 채팅 연결·로그아웃이 access 토큰만 받는다. 재발급 API는 SEC-06에서 만든다 | C-7, H-02, `AccessTokenTypeTest` (#109) |
 | SEC-09 | #106 | CORS와 WebSocket이 `ALLOWED_ORIGINS`에 적은 출처만 허용한다. `https://*.vercel.app` 고정값을 지웠다 | C-8, `AllowedOriginsTest` (#104) |
 | SEC-13 | #25 | 프론트 직접 의존성의 공개 취약점 49건을 패키지 제거(#23)와 Renovate 보안 PR로 고쳤다 | Renovate OSV 조회(#15) |
@@ -175,10 +172,12 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | SEC-15 | #78 | 백엔드 런타임 의존성의 공개 취약점. 집계 기준은 Gradle `runtimeClasspath`에서 고른 아티팩트의 고유 모듈(BOM 제외)이고, 측정 스크립트는 PR #72 리뷰에 있다. Boot 3.5.10의 모듈 129개, 고유 권고 113건(critical 11)이 Boot 4.1.1과 같은 minor 패치 덮어쓰기 뒤 0건이 됐다(D-R, D-U) | [PR #72 리뷰](reviews/2026-10-22-codex-pr72.md#로컬-자동-검사), OSV querybatch (#71, #77) |
 | SEC-16 | #74 | Node.js 24.21.0이 2026-10-21 보안 릴리스의 CVE 8건에 해당해 26.12.1로 올렸다(D-S) | nodejs.org 보안 릴리스 공지 (#73) |
 | SEC-19 | #92 | 전이 의존성(`react-router`, `follow-redirects`, `undici`, `parse5`)의 공개 취약점 12건을 lockfile 갱신만으로 고쳤다. `pnpm audit` 0건 | `pnpm audit` (#91) |
+| SEC-20 | #134 | 인증이 필요한 요청에 유효한 토큰이 없으면 302 대신 401을 보낸다 | `ApiContractTest`, `UserApiAccessTest` (#110) |
 | MOD-07 | #119 | 검사 서버 주소(`TOXIC_FILTER_BASE_URL`)를 설정한 경우에만 유해 표현을 검사한다(D-08). 원본 프로젝트의 서버 주소를 지우고 `TOXIC_FILTER_API_KEY`를 연결했다 | `ToxicFilterOptInTest` (#118) |
 | FE-01 | #37 | 닫힌 장소 상세 모달을 다시 열면 나던 "Rendered more hooks" 오류를 고치고 재현 테스트를 더했다 | H-05 |
 | FE-03 | #128 | 화면의 API 호출을 모두 공통 클라이언트로 옮겼다. 401 처리는 `client.ts` 한 곳에서 한다. 린트가 `features`의 `axios`·`fetch` 직접 호출을 막는다. `localStorage`의 access 토큰 읽기는 20곳 남았고 SEC-06에서 없앤다 | C, H-05, `api-auth.spec.ts` (#127) |
 | FE-04 | #23 | 쓰지 않는 의존성 6개(`next-auth` 등)를 지웠다 | C, H-05 |
+| FE-05 | #134 | 채팅 라이브러리를 `@stomp/stompjs`로 바꿨다. 연결이 끊기면 알리고 다시 연결해 놓친 메시지를 채운다. 연결되지 않은 동안에는 전송 버튼을 막고 쓰던 글을 남긴다 | C, `chat-connection.spec.ts`, 브라우저 확인 (#133) |
 | FE-07 | #33 | CRA 잔재 파일과 `web-vitals` 의존성을 지웠다 | C, H-07 |
 | FE-09 | #29 | `i18next` 26·`react-i18next` 17로 올려 TypeScript 7과의 peer 충돌을 없앴다 | D-H |
 | FE-10 | #43 | 구해요 글 삭제가 확인 모달을 거치게 했다. 나타나지 않던 채팅 재전송 UI를 지웠다(D-M) | #37 |
@@ -187,6 +186,8 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | FE-18 | #53 | `MapPlace`의 `category`·`description` 타입에 null을 더했다 | [PR #53 리뷰](reviews/2026-10-09-codex-pr51-pr53.md) (소스·타입 검사 확인) |
 | FE-19 | #55 | 프론트엔드 `src`를 `app`·`features`·`shared` 세 층으로 옮겼다(D-P) | 사용자 요청 |
 | FE-20 | #55 | auth 화면이 `app/i18n`을 가져와 D-P의 의존 방향을 어기던 import를 지웠다 | [PR #55 리뷰](reviews/2026-10-10-codex-pr55.md) (소스 확인) |
+| FE-32 | #134 | 헤더와 채팅방이 알림 연결 하나를 함께 쓴다. 서버가 거절하면 토큰을 재발급하고 다시 연결한다 | `notifications.test.ts`, 브라우저 확인 (#133) |
+| FE-33 | #134 | 구해요 글쓰기에서 회원 ID 입력 창을 지웠다 | 브라우저 확인 (#110) |
 | UX-01 | #126 | 768px 이하에서 사이드 메뉴를 본문 위의 2×2 메뉴로 옮겼다. 390px에서 다섯 화면의 본문 폭이 158px에서 390px로 늘었다. 다섯 화면이 따로 정의하던 `PageWrapper`를 `SidebarMenu.tsx`로 모았다 | `e2e/mobile-layout.spec.ts` (#124) |
 | UX-02 | #126 | 판매글 상세와 판매자의 다른 책 목록에서 할인율로 계산한 등급을 지웠다. 판매자가 고른 필기·찢김·물 얼룩 상태와 가격 할인율은 그대로 보여 준다(D-10) | `e2e/post-detail.spec.ts` (#125) |
 | BE-05 | #78 | 인증 거절 테스트의 `Location` 단언이 다른 경로·origin도 통과시키던 문제를 두 표기만 정확히 허용하도록 고쳤다 | [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md) (실행 확인) |

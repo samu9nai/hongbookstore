@@ -795,7 +795,7 @@ const isSellerClickable = (p: SellerSource) =>
 const PostDetail = () => {
   const navigate = useNavigate()
   const { id } = useParams()
-  const { user } = useContext(AuthCtx)
+  const { user, isLoggedIn } = useContext(AuthCtx)
   const { t } = useTranslation()
 
   const getStatusMap = (): Record<SaleStatus, string> => ({
@@ -844,7 +844,7 @@ const PostDetail = () => {
   }, [id])
 
   const fetchMyLikes = useCallback(async () => {
-    if (!localStorage.getItem('accessToken')) return
+    if (!isLoggedIn) return
     try {
       const likes =
         await api.get<{ postId?: number; id?: number }[]>('/my/likes')
@@ -852,7 +852,7 @@ const PostDetail = () => {
       // 라우트가 /posts/:id라 id는 항상 있다
       setLiked(likedIds.has(parseInt(id!)))
     } catch {}
-  }, [id])
+  }, [id, isLoggedIn])
 
   // ✅ 판매자 다른 책 불러오기 (엔드포인트 다양성 대응 + 필드 정규화)
   const fetchSellerOtherBooks = useCallback(
@@ -900,7 +900,7 @@ const PostDetail = () => {
   }, [fetchPost, fetchMyLikes])
 
   const handleLikeToggle = useCallback(async () => {
-    if (!localStorage.getItem('accessToken')) {
+    if (!isLoggedIn) {
       alert(t('postDetail.loginRequired'))
       void navigate('/login')
       return
@@ -917,7 +917,7 @@ const PostDetail = () => {
       setLiked(!newLikedState)
       alert('오류가 발생했습니다.')
     }
-  }, [liked, id, navigate, t])
+  }, [liked, id, isLoggedIn, navigate, t])
 
   const handleChat = useCallback(async () => {
     if (isSellerDeactivated(post)) {

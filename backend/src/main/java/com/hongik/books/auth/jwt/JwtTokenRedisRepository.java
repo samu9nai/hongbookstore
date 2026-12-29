@@ -12,14 +12,16 @@ public class JwtTokenRedisRepository {
     private final StringRedisTemplate redisTemplate;
 
     /**
-     * Redis에 데이터를 저장 (주로 블랙리스트 토큰 저장용)
+     * 키가 없을 때만 저장한다 (블랙리스트 토큰 저장용)
      *
      * @param key Redis 키 (JWT 토큰)
      * @param value 저장할 값 (ex: "logout", "used")
      * @param expirationMillis 유효 시간 (밀리초)
+     * @return 이번에 저장했으면 true, 이미 있었으면 false
      */
-    public void set(String key, String value, long expirationMillis) {
-        redisTemplate.opsForValue().set(key, value, expirationMillis, TimeUnit.MILLISECONDS);
+    public boolean setIfAbsent(String key, String value, long expirationMillis) {
+        return Boolean.TRUE.equals(
+                redisTemplate.opsForValue().setIfAbsent(key, value, expirationMillis, TimeUnit.MILLISECONDS));
     }
 
     /**

@@ -38,8 +38,8 @@ import java.util.Base64;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -113,7 +113,9 @@ class OAuth2LoginCookieTest {
         mvc.perform(get(CALLBACK).param("code", "code").param("state", authorize.getFirst("state"))
                         .cookie(start.getResponse().getCookie(COOKIE)))
                 .andExpect(status().isFound())
-                .andExpect(redirectedUrlPattern("http://localhost:3000/oauth/callback?accessToken=*&refreshToken=*"));
+                .andExpect(redirectedUrl("http://localhost:3000/oauth/callback"))
+                .andExpect(cookie().exists("access_token"))
+                .andExpect(cookie().exists("refresh_token"));
 
         MultiValueMap<String, String> token = query("?" + tokenRequest);
         assertThat(token.getFirst("redirect_uri")).isEqualTo(authorize.getFirst("redirect_uri"));

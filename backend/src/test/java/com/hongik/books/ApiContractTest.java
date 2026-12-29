@@ -7,6 +7,7 @@ import com.hongik.books.domain.user.domain.UserRole;
 import com.hongik.books.domain.user.repository.UserRepository;
 import com.hongik.books.domain.wanted.domain.Wanted;
 import com.hongik.books.domain.wanted.repository.WantedRepository;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +21,6 @@ import org.springframework.web.context.WebApplicationContext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
-import static org.hamcrest.Matchers.oneOf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -108,21 +108,17 @@ class ApiContractTest {
                 .andExpect(content().string(containsString("\"data\":null")));
     }
 
-    // Spring Security 7은 로그인 리다이렉트에 상대 주소를 쓰도록 기본값을 바꿨다(favorRelativeUris).
-    // 실제 Tomcat은 이를 절대 주소(http://localhost:<port>/login)로 바꿔 보내서 3.5.10과 4.1.1이 같다.
-    // Boot 4.2부터는 application.yml의 use-relative-redirects: false로 이 동작을 유지한다.
-    // MockMvc에는 이 변환이 없으므로 두 표기만 정확히 허용한다(BE-05).
     @Test
-    void 토큰_없이_인증_API를_부르면_로그인_화면으로_보낸다() throws Exception {
+    void 토큰_없이_인증_API를_부르면_401이고_다른_주소로_보내지_않는다() throws Exception {
         mvc.perform(get("/api/my/profile"))
-                .andExpect(status().isFound())
-                .andExpect(header().string("Location", oneOf("/login", "http://localhost/login")));
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("Location"));
     }
 
     @Test
-    void Bearer_토큰으로_내_프로필을_ApiResponse로_받는다() throws Exception {
+    void 쿠키의_토큰으로_내_프로필을_ApiResponse로_받는다() throws Exception {
         String token = jwtTokenProvider.createAccessToken(user.getId());
-        mvc.perform(get("/api/my/profile").header("Authorization", "Bearer " + token))
+        mvc.perform(get("/api/my/profile").cookie(new Cookie("access_token", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.id").value(user.getId()))
@@ -135,7 +131,7 @@ class ApiContractTest {
     @Test
     void SSE_구독은_이름있는_이벤트와_ISO_Instant를_보낸다() throws Exception {
         String token = jwtTokenProvider.createAccessToken(user.getId());
-        String body = mvc.perform(get("/api/notifications/stream").param("token", token))
+        String body = mvc.perform(get("/api/notifications/stream").cookie(new Cookie("access_token", token)))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 

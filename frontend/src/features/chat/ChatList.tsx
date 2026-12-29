@@ -541,12 +541,6 @@ function readMyId(): number | null {
     const u = localStorage.getItem('user')
     if (u) return JSON.parse(u).id
   } catch {}
-  try {
-    const token = localStorage.getItem('accessToken')
-    if (!token) return null
-    const payload = JSON.parse(atob(token.split('.')[1]))
-    return payload?.id || payload?.userId || null
-  } catch {}
   return null
 }
 

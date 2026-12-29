@@ -30,6 +30,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.http.HttpHeaders;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.messaging.simp.stomp.StompHeaders;
 import org.springframework.messaging.simp.stomp.StompSession;
@@ -59,7 +60,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 /**
- * 실시간 채팅(STOMP)이 연결한 회원을 JWT로 확인하고, 방 참가자만 구독·전송하게 하는지 확인한다(SEC-04, #101).
+ * 실시간 채팅(STOMP)이 연결한 회원을 쿠키의 JWT로 확인하고, 방 참가자만 구독·전송하게 하는지 확인한다(SEC-04, #101).
  * 실제 서버에 WebSocket으로 연결하므로 롤백할 수 없다. 저장한 행은 테스트마다 지운다.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -281,12 +282,12 @@ class ChatStompAccessTest {
 
     private Client connect(String token) throws Exception {
         Client client = new Client();
-        StompHeaders headers = new StompHeaders();
+        WebSocketHttpHeaders handshake = new WebSocketHttpHeaders();
         if (token != null) {
-            headers.add("Authorization", "Bearer " + token);
+            handshake.add(HttpHeaders.COOKIE, "access_token=" + token);
         }
         client.session = new WebSocketStompClient(new StandardWebSocketClient())
-                .connectAsync("ws://localhost:" + port + "/ws-stomp/websocket", new WebSocketHttpHeaders(), headers, client)
+                .connectAsync("ws://localhost:" + port + "/ws-stomp/websocket", handshake, new StompHeaders(), client)
                 .get(5, TimeUnit.SECONDS);
         clients.add(client);
         return client;

@@ -12,6 +12,7 @@ import com.hongik.books.domain.post.repository.SalePostRepository;
 import com.hongik.books.domain.user.domain.User;
 import com.hongik.books.domain.user.domain.UserRole;
 import com.hongik.books.domain.user.repository.UserRepository;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -93,14 +94,14 @@ class ChatRoomAccessTest {
     @Test
     void 참가자가_아니면_채팅방_정보를_볼_수_없다() throws Exception {
         mvc.perform(get("/api/chat/rooms/" + room.getId())
-                        .header("Authorization", bearer(stranger)))
+                        .cookie(login(stranger)))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void 참가자가_아니면_메시지_이력을_볼_수_없다() throws Exception {
         mvc.perform(get("/api/chat/room/" + room.getId() + "/messages")
-                        .header("Authorization", bearer(stranger)))
+                        .cookie(login(stranger)))
                 .andExpect(status().isForbidden());
     }
 
@@ -108,11 +109,11 @@ class ChatRoomAccessTest {
     void 구매자와_판매자는_채팅방_정보와_메시지_이력을_본다() throws Exception {
         for (User participant : new User[]{buyer, seller}) {
             mvc.perform(get("/api/chat/rooms/" + room.getId())
-                            .header("Authorization", bearer(participant)))
+                            .cookie(login(participant)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(room.getId()));
             mvc.perform(get("/api/chat/room/" + room.getId() + "/messages")
-                            .header("Authorization", bearer(participant)))
+                            .cookie(login(participant)))
                     .andExpect(status().isOk());
         }
     }
@@ -120,7 +121,7 @@ class ChatRoomAccessTest {
     @Test
     void 채팅방_구매자는_buyerId_파라미터가_아니라_로그인한_사용자다() throws Exception {
         mvc.perform(post("/api/chat/rooms")
-                        .header("Authorization", bearer(stranger))
+                        .cookie(login(stranger))
                         .param("salePostId", salePost.getId().toString())
                         .param("buyerId", buyer.getId().toString()))
                 .andExpect(status().isOk())
@@ -131,7 +132,7 @@ class ChatRoomAccessTest {
     @Test
     void buyerId_없이_채팅방을_만들고_같은_요청은_기존_방을_돌려준다() throws Exception {
         mvc.perform(post("/api/chat/rooms")
-                        .header("Authorization", bearer(buyer))
+                        .cookie(login(buyer))
                         .param("salePostId", salePost.getId().toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(room.getId()))
@@ -147,7 +148,7 @@ class ChatRoomAccessTest {
                 .build());
     }
 
-    private String bearer(User user) {
-        return "Bearer " + jwtTokenProvider.createAccessToken(user.getId());
+    private Cookie login(User user) {
+        return new Cookie("access_token", jwtTokenProvider.createAccessToken(user.getId()));
     }
 }

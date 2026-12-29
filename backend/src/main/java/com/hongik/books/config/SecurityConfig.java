@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -17,6 +18,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -45,7 +47,7 @@ public class SecurityConfig {
     @Bean // 필터 체인 구성
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                // REST API에서는 불필요한 CSRF 보안 비활성화
+                // 토큰을 쿠키로 받지만 CSRF 토큰은 쓰지 않는다. SameSite=Lax 쿠키와 CORS 필터의 출처 검사로 막는다(D-03)
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .formLogin(AbstractHttpConfigurer::disable)
@@ -63,7 +65,7 @@ public class SecurityConfig {
                                 "/actuator/health/**",
                                 "/uploads/**",
                                 "/api/directions/**",
-                                "/api/notifications/stream", // 👈 추가
+                                "/api/notifications/stream", // 컨트롤러가 인증을 확인한다
                                 "/", "/login", "/oauth2/**", "/error"
                         ).permitAll()
                         // 인증 관련 API는 모두 허용
@@ -115,6 +117,9 @@ public class SecurityConfig {
 
                         // 그 외 요청은 인증 필요
                         .anyRequest().authenticated())
+                // 인증이 없으면 로그인 화면으로 보내지 않고 401을 돌려준다. 프론트가 401을 보고 토큰을 재발급한다
+                .exceptionHandling(handling -> handling
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 // OAuth 로그인 설정
                 .oauth2Login(o -> o
                         .authorizationEndpoint(auth -> auth
@@ -140,8 +145,8 @@ public class SecurityConfig {
 
         // 메서드/헤더 전부 허용 (+ preflight)
         cfg.setAllowedMethods(List.of("GET","POST","PUT","DELETE","PATCH","OPTIONS"));
-        cfg.setAllowedHeaders(List.of("*")); // Authorization, X-USER-ID 포함
-        cfg.setExposedHeaders(List.of("Authorization","Location","Link"));
+        cfg.setAllowedHeaders(List.of("*"));
+        cfg.setExposedHeaders(List.of("Location","Link"));
         cfg.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource src = new UrlBasedCorsConfigurationSource();

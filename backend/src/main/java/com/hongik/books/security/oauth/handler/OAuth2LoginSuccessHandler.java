@@ -1,7 +1,7 @@
 package com.hongik.books.security.oauth.handler;
 
-import com.hongik.books.auth.jwt.JwtTokenProvider;
-
+import com.hongik.books.auth.jwt.AuthCookies;
+import com.hongik.books.auth.service.AuthService;
 import com.hongik.books.security.oauth.CustomOAuth2User;
 import com.hongik.books.security.oauth.repository.HttpCookieOAuth2AuthorizationRequestRepository;
 import com.hongik.books.domain.user.domain.CustomUserDetails;
@@ -23,7 +23,8 @@ import java.io.IOException;
 @Component
 @RequiredArgsConstructor
 public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
-    private final JwtTokenProvider jwtTokenProvider;
+    private final AuthService authService;
+    private final AuthCookies authCookies;
     private final HttpCookieOAuth2AuthorizationRequestRepository authorizationRequestRepository;
 
     // 프론트엔드 베이스 URL (예: https://<project>.vercel.app)
@@ -41,16 +42,12 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
         // Principal에서 우리 서비스의 사용자 고유 ID(PK)를 추출
         Long userId = oAuth2User.getUser().getId();
 
-        // 추출한 사용자 ID를 사용하여 JWT 토큰을 생성
-        String accessToken = jwtTokenProvider.createAccessToken(userId);
-        String refreshToken = jwtTokenProvider.createRefreshToken(userId);
+        // 토큰은 HttpOnly 쿠키로만 넘긴다(D-03)
+        authCookies.write(request, response, authService.issueTokens(userId));
         log.info("소셜 로그인 성공. 사용자 ID: {}, Access Token 발급 완료.", userId);
 
-        // 프론트엔드로 리다이렉트할 URL에 토큰들을 쿼리 파라미터로 추가
         String targetUrl = UriComponentsBuilder.fromUriString(frontendBaseUrl)
                 .path("/oauth/callback")
-                .queryParam("accessToken", accessToken)
-                .queryParam("refreshToken", refreshToken)
                 .build().toUriString();
 
         authorizationRequestRepository.removeAuthorizationRequestCookies(request, response);

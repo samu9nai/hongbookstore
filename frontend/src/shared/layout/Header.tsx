@@ -17,7 +17,7 @@ import {
   LucideMessageCircle,
   LucideTag
 } from 'lucide-react'
-import { startNotificationStream } from '../api/notifications'
+import { subscribeNotifications } from '../api/notifications'
 
 const slideDown = keyframes`
   from { opacity: 0; transform: translateY(-100%); }
@@ -997,57 +997,49 @@ const Header = () => {
   // ====== ✅ SSE 구독 (중복 방지 포함)
   useEffect(() => {
     if (!isLoggedIn) return
-    const es = startNotificationStream(
-      event => {
-        const evt = event as NotificationEvent | null
-        if (!evt || evt.type === 'PING') return
+    return subscribeNotifications(event => {
+      const evt = event as NotificationEvent | null
+      if (!evt || evt.type === 'PING') return
 
-        const mappedType = evt.type === 'CHAT' ? 'chat' : 'system'
-        const text = evt.title
-          ? `${evt.title}${evt.message ? ' · ' + evt.message : ''}`
-          : evt.message || '새 알림'
+      const mappedType = evt.type === 'CHAT' ? 'chat' : 'system'
+      const text = evt.title
+        ? `${evt.title}${evt.message ? ' · ' + evt.message : ''}`
+        : evt.message || '새 알림'
 
-        // 안정적인 ID (백엔드에서 id 주면 최우선 사용)
-        const stableId =
-          evt.id || `${evt.type}-${evt.createdAt || ''}-${evt.link || ''}`
+      // 안정적인 ID (백엔드에서 id 주면 최우선 사용)
+      const stableId =
+        evt.id || `${evt.type}-${evt.createdAt || ''}-${evt.link || ''}`
 
-        const item: HeaderNotification = {
-          id: stableId,
-          type: mappedType,
-          text,
-          time: (() => {
-            try {
-              const d = evt.createdAt ? new Date(evt.createdAt) : new Date()
-              return d.toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit'
-              })
-            } catch {
-              return '방금 전'
-            }
-          })(),
-          unread: true,
-          link: evt.link || null
-        }
-
-        setNotifications(prev => {
-          const idx = prev.findIndex(n => n.id === item.id)
-          if (idx >= 0) {
-            // 이미 있으면 맨 위로 갱신
-            const next = [...prev]
-            next.splice(idx, 1)
-            return [item, ...next].slice(0, 50)
+      const item: HeaderNotification = {
+        id: stableId,
+        type: mappedType,
+        text,
+        time: (() => {
+          try {
+            const d = evt.createdAt ? new Date(evt.createdAt) : new Date()
+            return d.toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit'
+            })
+          } catch {
+            return '방금 전'
           }
-          return [item, ...prev].slice(0, 50)
-        })
-      },
-      () => {} // 오류/재연결은 내부에서 처리
-    )
-    return () => {
-      try {
-        es?.close()
-      } catch {}
-    }
+        })(),
+        unread: true,
+        link: evt.link || null
+      }
+
+      setNotifications(prev => {
+        const idx = prev.findIndex(n => n.id === item.id)
+        if (idx >= 0) {
+          // 이미 있으면 맨 위로 갱신
+          const next = [...prev]
+          next.splice(idx, 1)
+          return [item, ...next].slice(0, 50)
+        }
+        return [item, ...prev].slice(0, 50)
+      })
+    })
   }, [isLoggedIn])
 
   return (

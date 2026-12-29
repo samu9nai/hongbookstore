@@ -10,6 +10,7 @@ import com.hongik.books.domain.user.repository.UserRepository;
 import com.hongik.books.domain.wanted.domain.Wanted;
 import com.hongik.books.domain.wanted.repository.WantedRepository;
 import com.hongik.books.moderation.ModerationService;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -77,7 +78,7 @@ class WantedOwnershipTest {
     @Test
     void 다른_사용자는_작성자_ID_헤더를_보내도_구해요_글을_수정할_수_없다() throws Exception {
         mvc.perform(put("/api/wanted/" + wanted.getId())
-                        .header("Authorization", bearer(other))
+                        .cookie(login(other))
                         .header("X-User-Id", owner.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(UPDATE_BODY))
@@ -89,7 +90,7 @@ class WantedOwnershipTest {
     @Test
     void 다른_사용자는_작성자_ID_헤더를_보내도_구해요_글을_삭제할_수_없다() throws Exception {
         mvc.perform(delete("/api/wanted/" + wanted.getId())
-                        .header("Authorization", bearer(other))
+                        .cookie(login(other))
                         .header("X-User-Id", owner.getId()))
                 .andExpect(status().isForbidden());
 
@@ -99,14 +100,14 @@ class WantedOwnershipTest {
     @Test
     void 작성자는_헤더_없이_구해요_글을_수정하고_삭제한다() throws Exception {
         mvc.perform(put("/api/wanted/" + wanted.getId())
-                        .header("Authorization", bearer(owner))
+                        .cookie(login(owner))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(UPDATE_BODY))
                 .andExpect(status().isNoContent());
         assertThat(wantedRepository.findById(wanted.getId()).orElseThrow().getTitle()).isEqualTo("바뀐 제목");
 
         mvc.perform(delete("/api/wanted/" + wanted.getId())
-                        .header("Authorization", bearer(owner)))
+                        .cookie(login(owner)))
                 .andExpect(status().isNoContent());
         assertThat(wantedRepository.existsByIdAndDeletedAtIsNull(wanted.getId())).isFalse();
     }
@@ -114,7 +115,7 @@ class WantedOwnershipTest {
     @Test
     void 구해요_글_작성자는_헤더가_아니라_로그인한_사용자다() throws Exception {
         mvc.perform(post("/api/wanted")
-                        .header("Authorization", bearer(other))
+                        .cookie(login(other))
                         .header("X-User-Id", owner.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(UPDATE_BODY))
@@ -129,7 +130,7 @@ class WantedOwnershipTest {
     @Test
     void 댓글_작성자는_헤더가_아니라_로그인한_사용자다() throws Exception {
         mvc.perform(post("/api/wanted/" + wanted.getId() + "/comments")
-                        .header("Authorization", bearer(other))
+                        .cookie(login(other))
                         .header("X-USER-ID", owner.getId())
                         .header("X-USER-NICKNAME", "owner")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -153,7 +154,7 @@ class WantedOwnershipTest {
                 .build());
 
         mvc.perform(post("/api/wanted/" + wanted.getId() + "/comments/" + parent.getId() + "/replies")
-                        .header("Authorization", bearer(other))
+                        .cookie(login(other))
                         .header("X-USER-ID", owner.getId())
                         .header("X-USER-NICKNAME", "owner")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -181,7 +182,7 @@ class WantedOwnershipTest {
                 .build());
 
         mvc.perform(delete("/api/wanted/" + wanted.getId() + "/comments/" + comment.getId())
-                        .header("Authorization", bearer(other))
+                        .cookie(login(other))
                         .header("X-USER-ID", owner.getId()))
                 .andExpect(status().isForbidden());
 
@@ -197,7 +198,7 @@ class WantedOwnershipTest {
                 .build());
     }
 
-    private String bearer(User user) {
-        return "Bearer " + jwtTokenProvider.createAccessToken(user.getId());
+    private Cookie login(User user) {
+        return new Cookie("access_token", jwtTokenProvider.createAccessToken(user.getId()));
     }
 }

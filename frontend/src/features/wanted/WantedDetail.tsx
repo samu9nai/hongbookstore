@@ -1,5 +1,5 @@
 // src/pages/WantedDetail/WantedDetail.jsx
-import React, { useEffect, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import styled from 'styled-components'
 import {
   LucideArrowLeft,
@@ -22,6 +22,7 @@ import SidebarMenu, {
 } from '@/shared/layout/SidebarMenu'
 import WarningModal from '@/shared/layout/WarningModal'
 import WantedComments from './WantedComments'
+import { AuthCtx } from '@/shared/contexts/AuthContext'
 import { useWriting } from '@/shared/contexts/WritingContext'
 import { displayMaskedName } from '@/shared/lib/nameMask'
 
@@ -72,17 +73,6 @@ interface WantedDetailData extends DeactivationHints {
   requesterUsername?: string
   authorName?: string
   nickname?: string
-}
-
-/** 기존 코드가 현재 사용자를 찾던 JWT 클레임 */
-interface JwtClaims {
-  id?: unknown
-  userId?: unknown
-  uid?: unknown
-  sub?: unknown
-  nickname?: string
-  name?: string
-  preferred_username?: string
 }
 
 /** 사이드바 메뉴와, 사이드바가 보내지 않지만 기존 코드가 처리하던 메뉴 */
@@ -357,46 +347,6 @@ const ModalTextarea = styled.textarea`
   resize: vertical;
 `
 
-/** ---- Robust current-user inference (JWT → user object → legacy localStorage) ---- */
-function parseJwt(token: string): JwtClaims | null {
-  try {
-    const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4)
-    return JSON.parse(decodeURIComponent(escape(atob(padded))))
-  } catch {
-    return null
-  }
-}
-function toNum(v: unknown) {
-  if (v == null) return null
-  const n = Number(v)
-  return Number.isFinite(n) ? n : null
-}
-function getCurrentUserLocal() {
-  const token = localStorage.getItem('accessToken') || ''
-  let id: number | null = null,
-    nickname: string | null = null
-
-  if (token) {
-    const p = parseJwt(token)
-    if (p) {
-      id = toNum(p.id ?? p.userId ?? p.uid ?? p.sub ?? null)
-      nickname = p.nickname ?? p.name ?? p.preferred_username ?? null
-    }
-  }
-  if (id == null || !nickname) {
-    try {
-      const u = JSON.parse(localStorage.getItem('user') || '{}')
-      if (id == null) id = toNum(u?.id)
-      if (!nickname) nickname = u?.nickname ?? u?.name ?? null
-    } catch {}
-  }
-  if (id == null) id = toNum(localStorage.getItem('userId'))
-  if (!nickname) nickname = localStorage.getItem('nickname') || '익명'
-
-  return { id, nickname }
-}
-
 /* ---------------------------------- helpers ---------------------------------- */
 // 상태 문자열을 UI 친화적으로 정규화 (상/중/하)
 function normalizeCondition(v: string | null, t: TFunction) {
@@ -479,9 +429,11 @@ export default function WantedDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { setUnsavedChanges, stopWriting } = useWriting()
+  const { user } = useContext(AuthCtx)
 
   const [data, setData] = useState<WantedDetailData | null>(null)
-  const [mine, setMine] = useState(false)
+  // 백엔드가 소유자인지 다시 확인한다. 여기서는 버튼을 보여 줄지만 정한다
+  const mine = user?.id != null && user.id === data?.requesterId
   const [loading, setLoading] = useState(true)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
 
@@ -539,15 +491,6 @@ export default function WantedDetail() {
 
         if (alive) {
           setData(detail || null)
-          // 내 글 여부 (JWT 파싱 기반)
-          try {
-            const myId = getCurrentUserLocal().id
-            setMine(
-              myId != null && String(myId) === String(detail?.requesterId)
-            )
-          } catch {
-            /* ignore */
-          }
         }
       } catch {
         if (alive) setData(null)
