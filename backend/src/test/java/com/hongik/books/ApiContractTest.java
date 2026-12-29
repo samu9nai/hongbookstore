@@ -110,6 +110,7 @@ class ApiContractTest {
 
     // Spring Security 7은 로그인 리다이렉트에 상대 주소를 쓰도록 기본값을 바꿨다(favorRelativeUris).
     // 실제 Tomcat은 이를 절대 주소(http://localhost:<port>/login)로 바꿔 보내서 3.5.10과 4.1.1이 같다.
+    // Boot 4.2부터는 application.yml의 use-relative-redirects: false로 이 동작을 유지한다.
     // MockMvc에는 이 변환이 없으므로 두 표기만 정확히 허용한다(BE-05).
     @Test
     void 토큰_없이_인증_API를_부르면_로그인_화면으로_보낸다() throws Exception {
@@ -139,7 +140,7 @@ class ApiContractTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(body).contains("\nevent:notification\n");
-        assertThat(body).contains("data:{\"id\":");
+        assertThat(body).contains("\ndata: {\"id\":");
         assertThat(body).contains("\"type\":\"PING\"");
         assertThat(body).containsPattern("\"createdAt\":\"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z\"");
         assertThat(body).contains("\"link\":null");

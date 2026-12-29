@@ -76,6 +76,7 @@ function App() {
       localStorage.removeItem('refreshToken')
       window.location.href = '/login'
     } finally {
+      // oxlint-disable-next-line react/set-state-in-effect -- 만료된 토큰을 정리한 뒤에 화면을 그린다
       setIsLoading(false)
     }
   }, [])

@@ -324,12 +324,13 @@ const Search = () => {
     const endPage = Math.min(startPage + 5, pageInfo.totalPages)
 
     for (let i = startPage; i < endPage; i++) {
+      const page = i
       buttons.push(
         <PageButton
-          key={i}
-          $active={pageInfo.currentPage === i}
-          onClick={() => handlePageChange(i)}>
-          {i + 1}
+          key={page}
+          $active={pageInfo.currentPage === page}
+          onClick={() => handlePageChange(page)}>
+          {page + 1}
         </PageButton>
       )
     }

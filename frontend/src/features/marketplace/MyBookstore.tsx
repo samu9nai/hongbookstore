@@ -813,6 +813,7 @@ const MyBookstore = () => {
   }, [])
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- 프로필 응답을 받은 뒤에만 상태를 바꾼다
     void fetchProfileId()
   }, [fetchProfileId])
 

@@ -1157,6 +1157,7 @@ const MyPage = () => {
   }, [navigate])
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- 프로필을 불러오는 동안 로딩 상태를 먼저 켠다
     void fetchProfile()
   }, [fetchProfile])
 
@@ -1179,6 +1180,7 @@ const MyPage = () => {
   }, [])
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- 최근 본 글을 불러오는 동안 로딩 상태를 먼저 켠다
     void fetchRecent()
   }, [fetchRecent])
 
@@ -1254,6 +1256,7 @@ const MyPage = () => {
   )
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- 거래 후기를 불러오는 동안 로딩 상태를 먼저 켠다
     if (profile?.id) void fetchRoleData(profile.id, reviewTab, 0, roleSize)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.id, reviewTab])
