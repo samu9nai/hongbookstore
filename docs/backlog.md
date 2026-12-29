@@ -92,6 +92,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | FE-34 | P3 | 대기 | 판매글에 사진을 올릴 때 표지를 직접 자르고 책 정보를 손으로 입력해야 한다. OpenCV로 표지 보정과 ISBN 바코드 인식을 실험한다(D-15). 완료 조건: ① 실제 책 사진 30장으로 성공률과 처리 시간을 잰다 ② 결과를 보고 넣을지 정한다 ③ 넣는다면 글쓰기 화면에서만 불러오고, 실패하면 손으로 모서리를 맞출 수 있다. 브라우저용 OpenCV 패키지는 압축을 풀면 약 15 MB다 | `frontend/src/features/marketplace/PostWrite.tsx` | #116, D-15 |
 | FE-35 | P2 | 대기 | 화면마다 로딩, 오류, 새로고침을 따로 처리한다. FE-03 뒤에 TanStack Query를 넣고 FE-06에서 나누는 화면부터 옮긴다(D-13). 옮긴 화면에서는 `react/set-state-in-effect` 무시 주석(2026-12-29 기준 26곳)도 지운다 | `frontend/src/features` | #116 (소스 확인), D-13 |
 | FE-36 | P2 | 대기 | 판매글 수정 화면에서 거래 위치를 바꿔도 저장되지 않는다. 화면이 교내·교외 위치를 요청에 넣지 않고, 서버의 수정 요청 DTO에도 두 필드가 없다. 위치를 넣어 `PATCH`를 보내도 200이 오고 값은 그대로다. 완료 조건: 수정한 위치가 상세 API에 보인다 | `frontend/src/features/marketplace/PostWrite.tsx`, `domain/post/dto/SalePostUpdateRequestDTO.java` | #127 (실행 확인) |
+| FE-38 | P3 | 대기 | 삭제했거나 없는 판매글의 상세 화면이 "네트워크 연결을 확인하고 다시 시도해주세요"라고 안내한다. 없는 글이라고 알리고 목록으로 가는 버튼을 보여 줘야 한다 | `frontend/src/features/marketplace/PostDetail.tsx` | #129 (실행 확인) |
 
 ### FE-13 상세
 
@@ -143,7 +144,8 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | BE-12 | P2 | 대기 | 내 위치·사용자 장소 분류·신고 API의 권한 검사 테스트가 없다(BE-03에서 나눔). 완료 조건: ① 다른 회원의 위치와 장소 분류를 조회·수정·삭제할 수 없다는 테스트 ② 신고 조회는 관리자만 할 수 있다는 테스트. 신고 삭제는 `SecurityConfig`에 규칙만 있고 API가 없다. 403·404를 확인하려면 BE-13을 먼저 고친다 | `domain/location/service/MyLocationService.java:63`, `domain/usercategory/service/UserCategoryService.java:43`, `config/SecurityConfig.java` | H-07 (소스 확인) |
 | BE-13 | P2 | 대기 | 서비스가 `ResponseStatusException`으로 알린 404·403이 500으로 나간다. 포괄 예외 처리기가 모두 서버 오류로 바꾼다. 없는 장소 분류와 없는 장소 후기를 삭제하는 요청에서 500을 확인했다. 원인이 BE-04와 같아 함께 고칠 수 있다 | `common/exception/GlobalExceptionHandler.java:127`, `domain/usercategory/service/UserCategoryService.java:57`, `domain/review/place/service/PlaceReviewService.java:108`, `domain/report/service/ReportService.java:97` | #109 (404는 실행 확인, 403은 소스 확인) |
 | BE-14 | P3 | 대기 | 외부 API 호출에 `RestTemplate`(4개 클래스)과 `WebClient`(2개 클래스)를 섞어 쓴다. `RestClient`로 통일하고, 필요 없어진 WebFlux 의존성을 지운다(D-12). Spring Framework 7.1이 `RestTemplate`을 제거 예정으로 표시해 컴파일 경고가 나온다(PR #93) | `common/controller/NaverApiController.java`, `common/controller/DirectionController.java`, `domain/weather/kma/KmaClient.java`, `domain/place/service/PlaceService.java`, `domain/book/client/KakaoBookApiClient.java`, `moderation/toxic/ToxicFilterClient.java` | #116 (소스 확인), D-12 |
-| BE-16 | P1 | 대기 | 찜하거나 로그인한 회원이 한 번이라도 조회한 판매글을 삭제할 수 없다. `post_like`·`recently_viewed_post`·`chat_message`의 외래키 때문에 삭제가 400으로 실패하고, 화면은 "게시글 삭제 중 오류가 발생했습니다"만 보여 준다. DB 삭제보다 사진 파일을 먼저 지우므로 실패한 판매글의 사진도 사라진다. 완료 조건: ① 찜·조회 기록이 있는 판매글을 삭제할 수 있다 ② 삭제가 실패하면 사진이 남는다 ③ 채팅이나 거래 기록이 있는 판매글을 어떻게 할지 결정하고 따른다 | `domain/post/service/SalePostService.java:260` | PR #93 (실행 확인) |
+| BE-17 | P2 | 대기 | 신고된 구해요 글을 작성자가 삭제하면 400으로 실패한다. `report`가 외래키로 참조한다. BE-16과 원인이 같다. 판매글처럼 숨길지 정하고 고친다 | `domain/wanted/service/WantedService.java:196` | #129 (실행 확인) |
+| BE-18 | P3 | 대기 | 신고된 판매글을 판매자가 삭제하면 관리자가 신고 목록에서 그 글을 열 수 없다. 글은 DB에 남지만 상세 API가 삭제한 글을 모두에게 숨기고, 사진 파일은 지운다. 관리자에게 보여 줄지, 신고된 글의 사진을 남길지 정해야 한다 | `domain/post/service/SalePostService.java`, `frontend/src/features/account/AdminReportCard.tsx:240` | #129 (소스 확인) |
 | OPS-02 | P2 | 대기 | DB 트랜잭션 안에서 외부 저장소에 업로드하고, 커밋 전에 알림을 보낸다 | `domain/post/service/SalePostService.java:41`, `:332`, `domain/chat/service/ChatReservationService.java` | H-06 |
 | OPS-03 | P2 | 대기 | STOMP simple broker와 SSE emitter가 프로세스 메모리에 있어 인스턴스 1개에서만 동작한다. 이 전제를 문서와 설정에 명시해야 한다 | `config/WebSocketConfig.java`, `domain/notification/sse/EmitterRepository.java` | H-06 |
 | OPS-05 | P2 | 대기 | WebClient 하나를 위해 webflux 전체를 쓴다. Boot 4.1에서 `spring-boot-starter-webclient`를 더했지만 webflux도 남아 있다(#78). macOS 전용 netty 의존성이 운영 빌드에 들어간다. `RestTemplate`에 제한 시간이 없다 | `backend/build.gradle.kts:36`, `:39`, `config/RestTemplateConfig.java` | C |
@@ -191,6 +193,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | UX-02 | #126 | 판매글 상세와 판매자의 다른 책 목록에서 할인율로 계산한 등급을 지웠다. 판매자가 고른 필기·찢김·물 얼룩 상태와 가격 할인율은 그대로 보여 준다(D-10) | `e2e/post-detail.spec.ts` (#125) |
 | BE-05 | #78 | 인증 거절 테스트의 `Location` 단언이 다른 경로·origin도 통과시키던 문제를 두 표기만 정확히 허용하도록 고쳤다 | [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md) (실행 확인) |
 | BE-15 | #123 | 판매글 본문과 채팅 메시지의 컬럼을 `tinytext`에서 `text`로 늘렸다(`V2`). 한글 86자부터 실패하던 본문을 입력 제한 5,000자까지 저장한다. 중복이 아닌 저장 오류를 "이미 사용 중인 값"으로 안내하지 않는다 | `TextLengthTest` (#122) |
+| BE-16 | #130 | 찜·조회 기록·채팅방·신고가 있는 판매글도 삭제할 수 있다. 행을 지우지 않고 `deleted_at`을 기록해 숨긴다(`V3`, D-16). 사진 파일은 DB에 저장한 뒤에 지운다 | `SalePostDeleteTest`, 브라우저 확인 (#129) |
 | OPS-04 | #14 | 활성 CI를 만들었다 | C, H-07 |
 | OPS-08 | #78 | OSS 지원이 끝난 Spring Boot 3.5.10을 4.1.1로 올렸다(D-U) | api.spring.io |
 | OPS-09 | #51 | Husky가 Git LFS push 훅을 가리던 문제를 `.husky/pre-push`로 고쳤다 | #48, PR #49 (실행 확인) |
