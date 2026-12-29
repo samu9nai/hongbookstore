@@ -22,6 +22,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -160,6 +162,7 @@ public class SalePostService {
         String categoryKo = DepartmentNormalizer.toKoreanOrNull(condition.getCategory());
 
         Specification<SalePost> spec = Specification.allOf(
+                PostSpecification.notDeleted(),
                 PostSpecification.hasQuery(condition.getQuery()),
                 PostSpecification.inCategory(categoryKo),
                 PostSpecification.priceBetween(condition.getMinPrice(), condition.getMaxPrice())
@@ -183,7 +186,7 @@ public class SalePostService {
      */
     @Transactional(readOnly = true)
     public List<MyPostSummaryResponseDTO> getMySalePosts(Long userId) {
-        return salePostRepository.findAllBySellerIdOrderByCreatedAtDesc(userId).stream()
+        return salePostRepository.findAllBySellerIdAndDeletedAtIsNullOrderByCreatedAtDesc(userId).stream()
                 .map(MyPostSummaryResponseDTO::fromEntity)
                 .collect(Collectors.toList());
     }
@@ -230,10 +233,11 @@ public class SalePostService {
     }
 
     /**
-     * 상태 변경
+     * 상태 변경. 진행 중인 거래를 마칠 수 있게 삭제한 게시글도 바꾼다.
      */
     public void updateSalePostStatus(Long postId, SalePostStatusUpdateRequestDTO request, Long userId) {
-        SalePost salePost = findSalePostById(postId);
+        SalePost salePost = salePostRepository.findById(postId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시글 ID입니다."));
         validatePostOwner(salePost, userId);
         salePost.changeStatus(request.getStatus());
         if (request.getStatus() == SalePost.SaleStatus.SOLD_OUT) {
@@ -255,13 +259,20 @@ public class SalePostService {
     }
 
     /**
-     * 삭제
+     * 삭제. 채팅과 거래 기록이 참조하므로 행은 남기고 숨긴다.
      */
     public void deleteSalePost(Long postId, Long userId) {
         SalePost salePost = findSalePostById(postId);
         validatePostOwner(salePost, userId);
-        salePost.getPostImages().forEach(image -> imageStorage.deleteImage(image.getImageUrl()));
-        salePostRepository.delete(salePost);
+        List<String> imageUrls = salePost.getPostImages().stream().map(PostImage::getImageUrl).toList();
+        salePost.delete();
+        // 삭제를 저장하지 못하면 사진이 남아야 하므로 커밋한 뒤에 파일을 지운다
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                imageUrls.forEach(imageStorage::deleteImage);
+            }
+        });
     }
 
     // --- Private Helper Methods ---
@@ -271,7 +282,7 @@ public class SalePostService {
     }
 
     private SalePost findSalePostById(Long postId) {
-        return salePostRepository.findById(postId)
+        return salePostRepository.findByIdAndDeletedAtIsNull(postId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시글 ID입니다."));
     }
 
@@ -396,7 +407,7 @@ public class SalePostService {
     @Transactional(readOnly = true)
     public List<SalePostSummaryResponseDTO> getSellerPosts(Long sellerId, int limit) {
         int size = Math.max(1, Math.min(limit, 50));
-        var page = salePostRepository.findAllBySellerId(
+        var page = salePostRepository.findAllBySellerIdAndDeletedAtIsNull(
                 sellerId,
                 PageRequest.of(0, size, Sort.by(Sort.Direction.DESC, "createdAt"))
         );

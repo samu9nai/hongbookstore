@@ -33,3 +33,4 @@
 | [2026-12-29-gemini-pr126.md](2026-12-29-gemini-pr126.md) | Gemini | PR #126(모바일 본문 폭과 잘못된 책 상태 표시 수정, UX-01·UX-02) | 동의. 병합 차단 결함 없음. P3 참고 2건(`Wanted` 필터 행 `minmax(0, 1fr)`, 비한국어 `MyBookstore` 탭 폭) | 없음 |
 | [2026-12-29-gemini-pr128.md](2026-12-29-gemini-pr128.md) | Gemini | PR #128(API 호출을 공통 클라이언트로 통일, FE-03) | 동의. 병합 차단 결함 없음. P3 참고 3건(401 시 `user` 정리·동기 `alert`, `SEC-06` 쿠키 전환 시 401 판정 조건, 린트 가드 범위) | 없음 |
 | [2026-12-29-gemini-pr93.md](2026-12-29-gemini-pr93.md) | Gemini | PR #93(minor·patch 의존성 업데이트 — Spring Boot 4.2.1·TS 7.1·oxlint 1.99·Node 26.15.1, OPS-14) | 동의. 병합 차단 결함 없음. P3 보완 1건(`docs/backlog.md` `OPS-11` ②번 정리), 참고 1건(`FE-37` 재활성화 시 기존 disable 주석 정리) | 없음 |
+| [2026-12-29-gemini-pr130.md](2026-12-29-gemini-pr130.md) | Gemini | PR #130(찜·조회·채팅 기록이 있는 판매글도 삭제할 수 있게 수정, BE-16) | 동의. 병합 차단 결함 없음. P3 참고 2건(`ChatReservationService.upsert` null 방어, 삭제 글 수정·사진 추가 테스트) | 없음 |

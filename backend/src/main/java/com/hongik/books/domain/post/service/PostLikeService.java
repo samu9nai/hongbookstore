@@ -33,7 +33,7 @@ public class PostLikeService {
     public void likePost(Long postId, Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
-        SalePost salePost = salePostRepository.findById(postId)
+        SalePost salePost = salePostRepository.findByIdAndDeletedAtIsNull(postId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시글입니다."));
 
         // 이미 찜한 게시물인지 확인
@@ -66,7 +66,7 @@ public class PostLikeService {
      */
     public List<MyLikedPostResponseDTO> getMyLikedPosts(Long userId) {
         // 1. 사용자 ID로 모든 찜 정보를 가져오기
-        List<PostLike> myLikes = postLikeRepository.findAllByUserId(userId);
+        List<PostLike> myLikes = postLikeRepository.findAllByUserIdAndSalePostDeletedAtIsNull(userId);
 
         // 2. 각 찜 정보(PostLike)를 MyLikedPostResponse DTO로 변환하여 리스트로 반환
         return myLikes.stream()

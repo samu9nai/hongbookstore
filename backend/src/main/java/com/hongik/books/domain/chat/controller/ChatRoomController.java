@@ -51,6 +51,9 @@ public class ChatRoomController {
             // 이미 있다면 해당 방 안내!
             chatRoom = existing.get();
         } else {
+            if (salePost.isDeleted()) {
+                throw new IllegalArgumentException("삭제된 판매글입니다.");
+            }
             // 없으면 새로운 방 생성!
             chatRoom = ChatRoom.builder()
                     .salePost(salePost)
