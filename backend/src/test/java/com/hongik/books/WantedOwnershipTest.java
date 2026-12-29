@@ -93,7 +93,7 @@ class WantedOwnershipTest {
                         .header("X-User-Id", owner.getId()))
                 .andExpect(status().isForbidden());
 
-        assertThat(wantedRepository.existsById(wanted.getId())).isTrue();
+        assertThat(wantedRepository.existsByIdAndDeletedAtIsNull(wanted.getId())).isTrue();
     }
 
     @Test
