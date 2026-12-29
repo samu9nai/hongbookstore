@@ -8,6 +8,7 @@ import com.hongik.books.domain.user.domain.UserRole;
 import com.hongik.books.domain.user.repository.UserRepository;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -71,7 +72,7 @@ class AccessTokenTypeTest {
 
     @Test
     void access_토큰으로_API를_호출한다() throws Exception {
-        mvc.perform(get(API).header("Authorization", "Bearer " + jwtTokenProvider.createAccessToken(user.getId())))
+        mvc.perform(get(API).cookie(new Cookie("access_token", jwtTokenProvider.createAccessToken(user.getId()))))
                 .andExpect(status().isOk());
     }
 
@@ -90,10 +91,11 @@ class AccessTokenTypeTest {
     }
 
     private void assertRejected(String token) throws Exception {
-        mvc.perform(get(API).header("Authorization", "Bearer " + token)).andExpect(status().isFound());
-        mvc.perform(get(STREAM).param("token", token)).andExpect(status().isUnauthorized());
+        Cookie cookie = new Cookie("access_token", token);
+        mvc.perform(get(API).cookie(cookie)).andExpect(status().isUnauthorized());
+        mvc.perform(get(STREAM).cookie(cookie)).andExpect(status().isUnauthorized());
         assertThat(emitterRepository.get(user.getId())).isEmpty();
-        mvc.perform(post(LOGOUT).header("Authorization", "Bearer " + token)).andExpect(status().isBadRequest());
-        verify(jwtTokenRedisRepository, never()).set(anyString(), anyString(), anyLong());
+        mvc.perform(post(LOGOUT).cookie(cookie)).andExpect(status().isOk());
+        verify(jwtTokenRedisRepository, never()).setIfAbsent(anyString(), anyString(), anyLong());
     }
 }

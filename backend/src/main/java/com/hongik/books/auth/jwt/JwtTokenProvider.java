@@ -2,7 +2,6 @@ package com.hongik.books.auth.jwt;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -10,6 +9,7 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.UUID;
 
 
 /**
@@ -55,6 +55,15 @@ public class JwtTokenProvider {
     // access 토큰의 유효성 검사
     // 유효한 access 토큰일 경우 true, refresh 토큰이거나 유효하지 않으면 false 리턴
     public boolean validateAccessToken(String token) {
+        return isValid(token, ACCESS);
+    }
+
+    // refresh 토큰의 유효성 검사
+    public boolean validateRefreshToken(String token) {
+        return isValid(token, REFRESH);
+    }
+
+    private boolean isValid(String token, String type) {
         if (token == null || token.trim().isEmpty()) {
             return false;
         }
@@ -62,7 +71,7 @@ public class JwtTokenProvider {
         try {
             Jwts.parser()
                     .verifyWith(secretKey)
-                    .require(TYPE_CLAIM, ACCESS)
+                    .require(TYPE_CLAIM, type)
                     .build()
                     .parseSignedClaims(token);
             return true;
@@ -114,21 +123,13 @@ public class JwtTokenProvider {
         return expirationDate.getTime() - now;
     }
 
-    // 요청 헤더에서 JWT 토큰을 추출
-    public String resolveToken(HttpServletRequest request) {
-        String bearerToken = request.getHeader("Authorization");
-        if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
-            return bearerToken.substring(7).trim(); // Bearer 토큰을 제외한 JWT 토큰 리턴
-        }
-        return null;
-    }
-
     // JWT 토큰 생성
     private String generateToken(String subject, String type, long validityMilliseconds) {
         Date now = new Date();
         Date validity = new Date(now.getTime() + validityMilliseconds);
 
         return Jwts.builder()
+                .id(UUID.randomUUID().toString()) // 같은 초에 만든 토큰도 따로 폐기할 수 있게 구분한다
                 .subject(subject)
                 .claim(TYPE_CLAIM, type)
                 .issuedAt(now)

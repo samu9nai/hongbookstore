@@ -1,8 +1,7 @@
 package com.hongik.books.auth.jwt;
 
+import com.hongik.books.auth.dto.LoginUserDTO;
 import com.hongik.books.domain.chat.repository.ChatRoomRepository;
-import com.hongik.books.domain.user.repository.DeactivatedUserRepository;
-import com.hongik.books.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -10,6 +9,7 @@ import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
 import java.security.Principal;
@@ -28,10 +28,6 @@ public class StompAuthInterceptor implements ChannelInterceptor {
     private static final String CHAT_ERRORS = "/user/queue/chat-errors";
     private static final String SEND_MESSAGE = "/pub/chat.sendMessage";
 
-    private final JwtTokenProvider jwtTokenProvider;
-    private final JwtTokenRedisRepository jwtTokenRedisRepository;
-    private final UserRepository userRepository;
-    private final DeactivatedUserRepository deactivatedUserRepository;
     private final ChatRoomRepository chatRoomRepository;
 
     @Override
@@ -39,7 +35,7 @@ public class StompAuthInterceptor implements ChannelInterceptor {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
         SimpMessageType type = accessor.getMessageType();
         if (type == SimpMessageType.CONNECT) {
-            accessor.setUser(authenticate(accessor));
+            accessor.setUser(authenticate(accessor.getUser()));
         } else if (type == SimpMessageType.SUBSCRIBE) {
             checkSubscribe(accessor.getUser(), accessor.getDestination());
         } else if (type == SimpMessageType.MESSAGE) {
@@ -48,20 +44,13 @@ public class StompAuthInterceptor implements ChannelInterceptor {
         return message;
     }
 
-    private Principal authenticate(StompHeaderAccessor accessor) {
-        String header = accessor.getFirstNativeHeader("Authorization");
-        if (header == null || !header.startsWith("Bearer ")) {
-            throw new SecurityException("로그인이 필요합니다.");
+    // WebSocket 연결도 HTTP 요청으로 시작하므로 JwtAuthFilter가 쿠키의 토큰을 이미 검사했다
+    private Principal authenticate(Principal handshakeUser) {
+        if (handshakeUser instanceof Authentication authentication
+                && authentication.getPrincipal() instanceof LoginUserDTO loginUser) {
+            return loginUser.id()::toString;
         }
-        String token = header.substring(7).trim();
-        if (!jwtTokenProvider.validateAccessToken(token) || jwtTokenRedisRepository.hasKey(token)) {
-            throw new SecurityException("사용할 수 없는 토큰입니다.");
-        }
-        Long userId = jwtTokenProvider.getUserIdFromToken(token);
-        if (!userRepository.existsById(userId) || deactivatedUserRepository.existsByUserId(userId)) {
-            throw new SecurityException("사용할 수 없는 계정입니다.");
-        }
-        return userId::toString;
+        throw new SecurityException("로그인이 필요합니다.");
     }
 
     private void checkSubscribe(Principal user, String destination) {

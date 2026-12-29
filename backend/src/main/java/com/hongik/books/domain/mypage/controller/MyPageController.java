@@ -1,6 +1,7 @@
 package com.hongik.books.domain.mypage.controller;
 
 import com.hongik.books.auth.dto.LoginUserDTO;
+import com.hongik.books.auth.jwt.AuthCookies;
 import com.hongik.books.common.dto.ApiResponse;
 import com.hongik.books.domain.post.dto.MyLikedPostResponseDTO;
 import com.hongik.books.domain.post.dto.MyPostSummaryResponseDTO;
@@ -10,6 +11,8 @@ import com.hongik.books.domain.user.dto.StudentVerificationRequestDTO;
 import com.hongik.books.domain.user.dto.UserRequestDTO;
 import com.hongik.books.domain.user.dto.UserResponseDTO;
 import com.hongik.books.domain.user.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +20,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.http.HttpHeaders; // ← 추가
 
 import java.io.IOException;
 import java.util.List;
@@ -36,7 +38,7 @@ public class MyPageController {
     private final PostLikeService postLikeService;
 
     private final com.hongik.books.domain.user.service.AccountDeactivationService accountDeactivationService;
-    private final com.hongik.books.auth.service.AuthService authService;
+    private final AuthCookies authCookies;
 
     /**
      * 내 프로필 정보를 조회하는 API
@@ -106,15 +108,14 @@ public class MyPageController {
     public ResponseEntity<ApiResponse<Void>> deactivate(
             @AuthenticationPrincipal LoginUserDTO loginUser,
             @RequestBody(required = false) com.hongik.books.domain.user.dto.AccountDeactivateRequestDTO request,
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse
     ) {
         String reason = (request != null) ? request.getReason() : null;
         accountDeactivationService.deactivate(loginUser.id(), reason);
 
-        // 현재 액세스 토큰 블랙리스트 등록(서버측 로그아웃)
-        if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
-            try { authService.logout(authorizationHeader.substring(7)); } catch (Exception ignored) {}
-        }
+        // 탈퇴한 회원의 토큰은 인증과 재발급에서 거절하므로 쿠키만 지운다
+        authCookies.clear(httpRequest, httpResponse);
         return ResponseEntity.ok(new ApiResponse<>(true, "계정이 탈퇴 처리되었습니다.", null));
     }
 

@@ -1,9 +1,14 @@
 package com.hongik.books.auth.service;
 
+import com.hongik.books.auth.jwt.AuthTokens;
 import com.hongik.books.auth.jwt.JwtTokenProvider;
 import com.hongik.books.auth.jwt.JwtTokenRedisRepository;
+import com.hongik.books.domain.user.repository.DeactivatedUserRepository;
+import com.hongik.books.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 
 @Service
@@ -11,26 +16,44 @@ import org.springframework.stereotype.Service;
 public class AuthService {
     private final JwtTokenProvider jwtTokenProvider;
     private final JwtTokenRedisRepository jwtTokenRedisRepository;
+    private final UserRepository userRepository;
+    private final DeactivatedUserRepository deactivatedUserRepository;
+
+    public AuthTokens issueTokens(Long userId) {
+        return new AuthTokens(jwtTokenProvider.createAccessToken(userId), jwtTokenProvider.createRefreshToken(userId));
+    }
 
     /**
-     * 로그아웃 처리
-     * 전달받은 액세스 토큰을 Redis 블랙리스트에 추가
-     * @param accessToken 로그아웃할 사용자의 액세스 토큰
+     * refresh 토큰을 폐기하고 새 토큰을 만든다. 쓸 수 없는 토큰이면 빈 값을 돌려준다.
      */
-    public void logout(String accessToken) {
-        // 토큰 유효성 검증
-        if (!jwtTokenProvider.validateAccessToken(accessToken)) {
-            throw new IllegalArgumentException("유효하지 않은 토큰입니다.");
+    public Optional<AuthTokens> refresh(String refreshToken) {
+        if (!jwtTokenProvider.validateRefreshToken(refreshToken)) {
+            return Optional.empty();
         }
-
-        // 토큰의 남은 유효 시간을 계산
-        long expiration = jwtTokenProvider.getExpiration(accessToken);
-        // 만료된 토큰이면 블랙리스트에 넣을 필요가 없음
-        if (expiration <= 0) {
-            return;
+        Long userId = jwtTokenProvider.getUserIdFromToken(refreshToken);
+        if (!userRepository.existsById(userId) || deactivatedUserRepository.existsByUserId(userId)) {
+            return Optional.empty();
         }
+        // 같은 토큰으로 동시에 요청해도 하나만 성공한다
+        if (!jwtTokenRedisRepository.setIfAbsent(refreshToken, "used", jwtTokenProvider.getExpiration(refreshToken))) {
+            return Optional.empty();
+        }
+        return Optional.of(issueTokens(userId));
+    }
 
-        // Redis에 블랙리스트로 등록 (남은 유효 시간만큼만 저장하여 메모리 관리)
-        jwtTokenRedisRepository.set(accessToken, "logout", expiration);
+    /**
+     * 남은 유효 시간 동안 두 토큰을 Redis 블랙리스트에 둔다. 없거나 이미 쓸 수 없는 토큰은 건너뛴다.
+     */
+    public void logout(String accessToken, String refreshToken) {
+        if (jwtTokenProvider.validateAccessToken(accessToken)) {
+            revoke(accessToken);
+        }
+        if (jwtTokenProvider.validateRefreshToken(refreshToken)) {
+            revoke(refreshToken);
+        }
+    }
+
+    private void revoke(String token) {
+        jwtTokenRedisRepository.setIfAbsent(token, "logout", jwtTokenProvider.getExpiration(token));
     }
 }

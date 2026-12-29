@@ -4,9 +4,11 @@ import com.hongik.books.auth.dto.LoginUserDTO;
 import com.hongik.books.domain.user.domain.CustomUserDetails;
 import com.hongik.books.domain.user.domain.User;
 import com.hongik.books.domain.user.repository.UserRepository;
+import com.hongik.books.security.oauth.util.CookieUtils;
 import io.jsonwebtoken.ExpiredJwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -23,27 +25,30 @@ import java.io.IOException;
 @Component
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
-    private static final String NOTIFICATION_STREAM_PATH = "/api/notifications/stream";
+    private static final String AUTH_PATH = "/api/auth/";
 
     private final JwtTokenProvider jwtTokenProvider;
     private final JwtTokenRedisRepository jwtTokenRedisRepository;
     private final UserRepository userRepository;
 
+    // 재발급과 로그아웃은 쿠키의 토큰을 직접 확인한다. 탈퇴한 회원도 로그아웃해 쿠키를 지울 수 있어야 한다
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return request.getRequestURI().startsWith(request.getContextPath() + AUTH_PATH);
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         // JWT 토큰 추출
-        final String token = resolveToken(request);
+        final String token = CookieUtils.getCookie(request, AuthCookies.ACCESS_TOKEN)
+                .map(Cookie::getValue)
+                .orElse(null);
 
         try {
             // JWT 토큰 추출
-            if (token != null && jwtTokenProvider.validateAccessToken(token)) {
-                // Redis에 해당 토큰이 블랙리스트(로그아웃 또는 사용 완료)로 등록되어 있는지 확인
-                if (jwtTokenRedisRepository.hasKey(token)) {
-                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "사용할 수 없는 토큰입니다.");
-                    return;
-                }
-
+            // 블랙리스트에 있는 토큰은 없는 것으로 본다. 쿠키는 로그인 화면으로 이동할 때도 붙으므로 여기서 거절하면 다시 로그인할 수 없다
+            if (token != null && jwtTokenProvider.validateAccessToken(token) && !jwtTokenRedisRepository.hasKey(token)) {
                 // 토큰에서 사용자 ID (Primary Key)를 직접 추출
                 Long userId = jwtTokenProvider.getUserIdFromToken(token); // (❗️ JwtTokenProvider에 이 메서드 추가 필요)
 
@@ -74,13 +79,5 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         // 다음 필터로 요청 전달
         filterChain.doFilter(request, response);
-    }
-
-    // EventSource는 Authorization 헤더를 붙일 수 없어서 알림 구독만 쿼리의 토큰을 받는다
-    private String resolveToken(HttpServletRequest request) {
-        if (request.getRequestURI().equals(request.getContextPath() + NOTIFICATION_STREAM_PATH)) {
-            return request.getParameter("token");
-        }
-        return jwtTokenProvider.resolveToken(request);
     }
 }
