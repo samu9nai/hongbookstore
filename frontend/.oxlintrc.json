@@ -13,6 +13,7 @@
     "no-unused-vars": ["error", { "varsIgnorePattern": "^[A-Z_]" }],
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
+    "react/set-state-in-effect": "off",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
   },
   "overrides": [
