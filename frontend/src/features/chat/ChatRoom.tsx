@@ -17,6 +17,7 @@ import {
   LucideUser
 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
+import type { AxiosError } from 'axios'
 import Stomp, { type Client } from 'stompjs'
 import { AuthCtx } from '@/shared/contexts/AuthContext'
 import { useTranslation } from 'react-i18next'
@@ -25,7 +26,15 @@ import {
   startNotificationStream,
   stopNotificationStream
 } from '@/shared/api/notifications'
-import type { ChatReservation } from './types'
+import api, { type ApiResponse } from '@/shared/api/client'
+import {
+  acceptReservation,
+  cancelReservation,
+  completeReservation,
+  getReservation,
+  upsertReservation
+} from './api/reservations'
+import type { ChatReservation, ChatRoomResponse } from './types'
 
 /** 메시지 전송 상태. 지금은 이 값을 채우는 코드가 없다 */
 type MessageSendStatus = 'sending' | 'read' | 'failed'
@@ -72,15 +81,6 @@ interface ReservationLike {
 
 /** 예약 조회 응답. ChatReservation에 기존 코드가 찾던 필드를 더한다 */
 type ApiReservation = ChatReservation & ReservationLike
-
-/** 예약 요청 본문. 백엔드 ChatReservationRequest와 같다 */
-interface ReservationPayload {
-  meetType: 'on' | 'off'
-  placeLabel: string
-  reservedAt: string
-  oncampusPlaceCode: string | null
-  offcampusStationCode: string | null
-}
 
 /** SSE 예약 알림. notifications.ts가 이벤트 data를 파싱해 넘긴다 */
 interface ReservationNotification extends ReservationLike {
@@ -1546,93 +1546,6 @@ function recommendOffCampus(aStation: string, bStation: string) {
   return { path, midStation: mid }
 }
 
-/* ----------------------------- 예약 API ------------------------------ */
-async function apiGetReservation(
-  roomId: number | null,
-  t: TFunction
-): Promise<ApiReservation | null> {
-  const token = localStorage.getItem('accessToken') || ''
-  const res = await fetch(`/api/chat/rooms/${roomId}/reservation`, {
-    headers: { Authorization: `Bearer ${token}` }
-  })
-  if (res.status === 204) return null
-  if (!res.ok) throw new Error(t('chat.reservationFetchFailed'))
-  return res.json()
-}
-async function apiUpsertReservation(
-  roomId: number | null,
-  payload: ReservationPayload,
-  t: TFunction
-): Promise<ChatReservation> {
-  const token = localStorage.getItem('accessToken') || ''
-  const res = await fetch(`/api/chat/rooms/${roomId}/reservation`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
-    body: JSON.stringify(payload)
-  })
-  if (!res.ok) throw new Error(t('chat.reservationSaveFailed'))
-  return res.json()
-}
-async function apiAcceptReservation(
-  roomId: number | null,
-  reservationId: number,
-  t: TFunction
-) {
-  const token = localStorage.getItem('accessToken') || ''
-  const res = await fetch(
-    `/api/chat/rooms/${roomId}/reservation/${reservationId}/accept`,
-    {
-      method: 'PATCH',
-      headers: { Authorization: `Bearer ${token}` }
-    }
-  )
-  if (!res.ok) {
-    const errorText = await res.text().catch(() => '')
-    throw new Error(errorText || t('chat.reservationAcceptFailed'))
-  }
-  return res.json()
-}
-async function apiCancelReservation(
-  roomId: number | null,
-  reservationId: number,
-  reason: string,
-  t: TFunction
-) {
-  const token = localStorage.getItem('accessToken') || ''
-  const res = await fetch(
-    `/api/chat/rooms/${roomId}/reservation/${reservationId}/cancel`,
-    {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`
-      },
-      body: JSON.stringify({ reason })
-    }
-  )
-  if (!res.ok) throw new Error(t('chat.reservationCancelFailed'))
-  return res.json()
-}
-async function apiCompleteReservation(
-  roomId: number | null,
-  reservationId: number,
-  t: TFunction
-) {
-  const token = localStorage.getItem('accessToken') || ''
-  const res = await fetch(
-    `/api/chat/rooms/${roomId}/reservation/${reservationId}/complete`,
-    {
-      method: 'PATCH',
-      headers: { Authorization: `Bearer ${token}` }
-    }
-  )
-  if (!res.ok) throw new Error(t('chat.transactionCompleteFailed'))
-  return res.json()
-}
-
 /* ----------------------------- utils ------------------------------ */
 function normalizeDateTime(input: string) {
   if (!input) return input
@@ -1640,11 +1553,6 @@ function normalizeDateTime(input: string) {
   if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$/.test(input))
     return input.replace(' ', 'T')
   return input
-}
-
-const getAuthHeader = (): Record<string, string> => {
-  const token = localStorage.getItem('accessToken') || ''
-  return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
 const toServerEnum = (s: string) =>
@@ -1656,38 +1564,25 @@ const toLocalStatus = (s: string | null) => String(s || '').toLowerCase()
 async function patchPostStatus(
   postId: number | null,
   status: string,
-  buyerId: number | null,
-  t: TFunction
+  buyerId: number | null
 ) {
   if (!postId || !status) return
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...getAuthHeader()
-  }
   const statusEnum = toServerEnum(status)
-  const body = buyerId
-    ? { status: statusEnum, buyerId }
-    : { status: statusEnum }
-  const res = await fetch(`/api/posts/${postId}/status`, {
-    method: 'PATCH',
-    headers,
-    body: JSON.stringify(body)
-  })
-  if (!res.ok) {
-    const errorText = await res.text().catch(() => '')
-    throw new Error(errorText || t('chat.postStatusUpdateFailed'))
-  }
-  return res.json().catch(() => ({}))
+  await api.patch(
+    `/posts/${postId}/status`,
+    buyerId ? { status: statusEnum, buyerId } : { status: statusEnum }
+  )
 }
 
-async function fetchPost(
-  postId: number | null,
-  t: TFunction
-): Promise<{ status?: string } | null> {
+interface ChatPost {
+  status?: string
+  oncampusPlaceCode?: string | null
+  offcampusStationCode?: string | null
+}
+
+async function fetchPost(postId: number | null): Promise<ChatPost | null> {
   if (!postId) return null
-  const res = await fetch(`/api/posts/${postId}`, { headers: getAuthHeader() })
-  if (!res.ok) throw new Error(t('chat.postFetchFailed'))
-  return res.json()
+  return api.get<ChatPost>(`/posts/${postId}`)
 }
 
 /* ----------------------------- component start ------------------------------ */
@@ -1974,15 +1869,7 @@ const ChatRoom = () => {
 
     async function loadRoomInfo() {
       try {
-        const token = localStorage.getItem('accessToken')
-        if (!token) return
-
-        const res = await fetch(`/api/chat/rooms/${roomId}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        })
-        if (!res.ok) throw new Error(t('chat.chatRoomError'))
-
-        const room = await res.json()
+        const room = await api.get<ChatRoomResponse>(`/chat/rooms/${roomId}`)
 
         const userJson = localStorage.getItem('user')
         const myUsername = userJson ? JSON.parse(userJson).username : null
@@ -2002,58 +1889,49 @@ const ChatRoom = () => {
         setSellerId(room.sellerId)
 
         if (room.salePostId) {
-          const postRes = await fetch(`/api/posts/${room.salePostId}`, {
-            headers: { Authorization: `Bearer ${token}` }
+          const post = await fetchPost(room.salePostId)
+          const statusLocal = toLocalStatus((post && post.status) || null)
+          setPostStatus(statusLocal)
+          setSellerDefault({
+            oncampusPlaceCode: post?.oncampusPlaceCode || null,
+            offcampusStationCode: post?.offcampusStationCode || null
           })
-          if (postRes.ok) {
-            const post = await postRes.json() // 안전
-            const statusLocal = toLocalStatus((post && post.status) || null)
-            setPostStatus(statusLocal)
-            setSellerDefault({
-              oncampusPlaceCode: post?.oncampusPlaceCode || null,
-              offcampusStationCode: post?.offcampusStationCode || null
-            })
-            setMeetType(
-              post?.oncampusPlaceCode
-                ? 'on'
-                : post?.offcampusStationCode
-                  ? 'off'
-                  : 'on'
-            )
-          }
+          setMeetType(
+            post?.oncampusPlaceCode
+              ? 'on'
+              : post?.offcampusStationCode
+                ? 'off'
+                : 'on'
+          )
         }
       } catch {
         // ignore
       }
     }
     void loadRoomInfo()
-  }, [roomId, t])
+  }, [roomId])
 
   useEffect(() => {
-    const token = localStorage.getItem('accessToken')
-    if (!roomId || !token) return
+    if (!roomId) return
 
     const loadPreviousMessages = async () => {
       try {
-        const res = await fetch(`/api/chat/room/${roomId}/messages`, {
-          headers: { Authorization: `Bearer ${token}` }
-        })
-        if (!res.ok) throw new Error(t('chat.chatListError'))
-        const data = await res.json()
-        setMessages(data)
+        setMessages(
+          await api.get<ChatMessage[]>(`/chat/room/${roomId}/messages`)
+        )
       } catch {
         // ignore
       }
     }
     void loadPreviousMessages()
-  }, [roomId, t])
+  }, [roomId])
 
   /* ------------------------------ 예약 상태 로드 ------------------------------ */
   useEffect(() => {
     if (!roomId) return
     void (async () => {
       try {
-        const r = await apiGetReservation(roomId, t)
+        const r = (await getReservation(roomId)) as ApiReservation | null
         if (!r) {
           setReservationId(null)
           setIsPending(false)
@@ -2396,7 +2274,7 @@ const ChatRoom = () => {
       return
     }
     try {
-      const latest = await fetchPost(salePostId, t)
+      const latest = await fetchPost(salePostId)
       const st = latest?.status
         ? toLocalStatus(latest.status)
         : toLocalStatus(postStatus)
@@ -2422,7 +2300,7 @@ const ChatRoom = () => {
     }
     try {
       if (salePostId) {
-        const latest = await fetchPost(salePostId, t)
+        const latest = await fetchPost(salePostId)
         const st = latest?.status
           ? toLocalStatus(latest.status)
           : toLocalStatus(postStatus)
@@ -2463,7 +2341,7 @@ const ChatRoom = () => {
                 null
             }
 
-      const res = await apiUpsertReservation(roomId, payload, t)
+      const res = await upsertReservation(roomId, payload)
 
       setReservationId(res.id)
       const stNow = String(res.status || '').toUpperCase()
@@ -2498,7 +2376,7 @@ const ChatRoom = () => {
   const handleAcceptReservation = async () => {
     if (!reservationId) return
     try {
-      await apiAcceptReservation(roomId, reservationId, t)
+      await acceptReservation(roomId, reservationId)
 
       setIsPending(false)
       setIsReserved(true)
@@ -2506,7 +2384,7 @@ const ChatRoom = () => {
 
       try {
         if (salePostId && buyerId) {
-          await patchPostStatus(salePostId, 'reserved', buyerId, t)
+          await patchPostStatus(salePostId, 'reserved', buyerId)
           setPostStatus('reserved')
         }
       } catch {}
@@ -2526,11 +2404,10 @@ const ChatRoom = () => {
   const handleDeclineReservation = async () => {
     if (!reservationId) return
     try {
-      await apiCancelReservation(
+      await cancelReservation(
         roomId,
         reservationId,
-        t('chat.systemMessage.declinedBySeller'),
-        t
+        t('chat.systemMessage.declinedBySeller')
       )
       setIsPending(false)
       setIsReserved(false)
@@ -2546,7 +2423,7 @@ const ChatRoom = () => {
       ])
       try {
         if (salePostId) {
-          await patchPostStatus(salePostId, 'for_sale', null, t)
+          await patchPostStatus(salePostId, 'for_sale', null)
           setPostStatus('for_sale')
         }
       } catch {}
@@ -2565,7 +2442,7 @@ const ChatRoom = () => {
         setShowCancelModal(false)
         return
       }
-      await apiCancelReservation(roomId, reservationId, cancelReason || '', t)
+      await cancelReservation(roomId, reservationId, cancelReason || '')
       setIsPending(false)
       setIsReserved(false)
       setShowCancelModal(false)
@@ -2584,7 +2461,7 @@ const ChatRoom = () => {
       setCancelReason('')
       try {
         if (salePostId) {
-          await patchPostStatus(salePostId, 'for_sale', null, t)
+          await patchPostStatus(salePostId, 'for_sale', null)
           setPostStatus('for_sale')
         }
       } catch {}
@@ -2605,7 +2482,7 @@ const ChatRoom = () => {
     }
 
     try {
-      await apiCompleteReservation(roomId, reservationId, t)
+      await completeReservation(roomId, reservationId)
 
       setIsPending(false)
       setIsReserved(false)
@@ -2614,7 +2491,7 @@ const ChatRoom = () => {
       try {
         if (!salePostId) throw new Error('salePostId 없음')
         if (!buyerId) throw new Error('buyerId 없음(거래 상대 사용자 ID)')
-        await patchPostStatus(salePostId, 'sold_out', buyerId, t)
+        await patchPostStatus(salePostId, 'sold_out', buyerId)
         setPostStatus('sold_out')
       } catch {
         alert(t('chat.completeTransactionButPostUpdateFailed'))
@@ -2692,33 +2569,25 @@ const ChatRoom = () => {
         ...(reasonEnum === 'OTHER' ? { detail: reportEtcText.trim() } : {})
       }
 
-      const res = await fetch('/api/reports', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-        body: JSON.stringify(payload)
-      })
-
-      if (!res.ok) {
-        const responseText = await res.text().catch(() => '')
-        if (res.status === 409) {
-          alert(t('chat.alreadyReported'))
-        } else if (res.status === 400) {
-          alert(responseText || t('chat.invalidReport'))
-        } else if (res.status === 401) {
-          alert(t('chat.loginRequired'))
-        } else if (res.status === 404) {
-          alert(t('chat.targetNotFound'))
-        } else {
-          alert(t('chat.reportError'))
-        }
-        setShowReportModal(false)
-        return
-      }
+      await api.post('/reports', payload)
 
       setShowReportModal(false)
       setShowReportExitModal(true)
-    } catch {
-      alert(t('chat.reportFailed'))
+    } catch (e) {
+      const response = (e as AxiosError<ApiResponse>).response
+      if (!response) {
+        alert(t('chat.reportFailed'))
+      } else if (response.status === 409) {
+        alert(t('chat.alreadyReported'))
+      } else if (response.status === 400) {
+        alert(response.data?.message || t('chat.invalidReport'))
+      } else if (response.status === 401) {
+        alert(t('chat.loginRequired'))
+      } else if (response.status === 404) {
+        alert(t('chat.targetNotFound'))
+      } else {
+        alert(t('chat.reportError'))
+      }
       setShowReportModal(false)
     }
   }
@@ -2751,19 +2620,9 @@ const ChatRoom = () => {
     lng: number
     sido?: string
   }): Promise<WeeklyWeather> {
-    // URLSearchParams는 숫자 값도 문자열로 바꿔 넣는다
-    const q = new URLSearchParams({
-      lat,
-      lng,
-      ...(sido ? { sido } : {})
-    } as unknown as Record<string, string>).toString()
-    const res = await fetch(`/api/weather/weekly?${q}`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}`
-      }
+    return api.get<WeeklyWeather>('/weather/weekly', {
+      params: { lat, lng, sido }
     })
-    if (!res.ok) throw new Error(t('chat.weatherError'))
-    return res.json()
   }
 
   useEffect(() => {

@@ -55,7 +55,7 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 - 의존 방향은 `app → features → shared`다. `shared`는 `features`·`app`을, 기능끼리는 서로를 import하지 않는다.
 - 같은 층(`app`, 같은 기능, `shared`) 안은 상대 경로로, 층을 넘으면 `@/` 별칭(`@/shared/ui`)으로 import한다.
 - 둘 이상의 기능이 쓰게 된 코드는 `shared`로 옮긴다.
-- API 호출은 `shared/api/client.ts`의 axios 인스턴스, `api/` 폴더의 함수, 화면 안의 직접 `fetch`가 섞여 있다.
+- API 호출은 모두 `shared/api/client.ts`의 `api`로 한다. `api`는 토큰을 헤더에 넣고, 응답 본문을 바로 돌려준다. 토큰을 보낸 요청이 401을 받으면 토큰과 저장된 회원 정보를 지우고 로그인 화면으로 보낸다. `features`에서 `axios`나 `fetch`를 직접 쓰면 린트 오류가 난다.
 - 인증 상태는 `shared/contexts/AuthContext.tsx`가 관리한다. 토큰은 `localStorage`의 `accessToken`, `refreshToken`에 있다.
 - 다국어 문구는 `app/locales/{ko,en,ja,zh}/translation.json`에 있다.
 - 스타일은 styled-components를 쓴다.

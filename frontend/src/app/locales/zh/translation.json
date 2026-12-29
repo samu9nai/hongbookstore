@@ -126,8 +126,6 @@
     "review": "评价",
     "profile": "个人资料",
     "reviewKeywordsPlaceholder": "友善、守时",
-    "chatRoomError": "创建/获取聊天室失败",
-    "chatListError": "加载聊天室失败",
     "statusRequested": "等待批准",
     "statusReserved": "已预订",
     "statusCompleted": "交易完成",
@@ -187,7 +185,6 @@
     "selectPlaceAndDate": "请选择地点和日期",
     "reservationRequestSent": "预订请求已发送",
     "reservationFailed": "预订失败",
-    "reservationAcceptFailed": "预订接受失败",
     "reservationDeclineFailed": "预订拒绝失败",
     "reservationCancelFailed": "预订取消失败",
     "sellerOnly": "仅限卖家",
@@ -200,7 +197,6 @@
     "targetNotFound": "未找到目标",
     "reportError": "举报错误",
     "reportFailed": "举报失败",
-    "weatherError": "获取天气信息失败",
     "invalidChatRoomTitle": "无效聊天室",
     "invalidChatRoomDescription": "此聊天室不存在或您没有访问权限",
     "goToChatList": "返回聊天列表",
@@ -237,8 +233,6 @@
     "sendReservationRequest": "发送预约请求",
     "reportSubmittedTitle": "您的报告已发送。您想离开聊天室吗？",
     "bestDay": "最佳日期: {{date}}, 降水概率 {{percent}}%",
-    "reservationFetchFailed": "获取预约失败",
-    "reservationSaveFailed": "保存预约失败",
     "notSelectedYet": "沒有選擇位置。",
     "selectLine": "选择路线",
     "selectLineFirst": "请先选择路线。",
@@ -255,8 +249,6 @@
     "ratingLabel": "評価(1~5)",
     "keywordsLabel": "关键词(逗号分隔，可选)",
     "transactionCompleteFailed": "完成交易失败",
-    "postStatusUpdateFailed": "更新帖子状态失败",
-    "postFetchFailed": "获取帖子失败",
     "completeTransactionButPostUpdateFailed": "交易已完成，但更新帖子状态失败。（需要买家ID）"
   },
   "mypage": {
@@ -952,7 +944,6 @@
     },
     "apply": "套用",
     "error": {
-      "fetchFailed": "取得求購列表失敗",
       "loadFailed": "載入求購列表失敗"
     },
     "loading": "我正在寻找您要找的那本书。"
@@ -1159,7 +1150,6 @@
       "conditionRequired": "请选择状态",
       "categoryRequired": "请选择分类",
       "contentRequired": "请输入请求内容",
-      "inappropriateContent": "检测到不当内容",
       "titleOrContent": "請輸入標題或請求內容",
       "selectCondition": "請選擇狀態",
       "priceRange": "請輸入{{min}}~{{max}}韓元範圍內的期望價格",
@@ -1170,7 +1160,6 @@
       "loginRequired": "需要登录",
       "updateFailed": "更新失败",
       "createFailed": "注册失败",
-      "requestFailed": "请求失败",
       "userIdPrompt": "缺少userId。请输入测试用userId"
     },
     "success": {

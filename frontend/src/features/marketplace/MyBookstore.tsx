@@ -17,14 +17,14 @@ import SidebarMenu, {
 } from '@/shared/layout/SidebarMenu'
 import { useNavigate } from 'react-router-dom'
 import QRCode from 'react-qr-code'
-import axios, { type AxiosError } from 'axios'
+import type { AxiosError } from 'axios'
 import {
   getMyReceivedPeerReviews,
   type PeerReview
 } from '@/shared/api/peerReviews'
 import { useTranslation } from 'react-i18next'
 import { Loading } from '@/shared/ui'
-import type { ApiResponse } from '@/shared/api/client'
+import api, { type ApiResponse } from '@/shared/api/client'
 import type { SidebarMenuKey } from '@/shared/layout/SidebarMenu'
 import type { SaleStatus } from './types'
 
@@ -698,12 +698,6 @@ const ModalButton = styled.button`
   }
 `
 
-// 인증 토큰을 가져오는 헬퍼 함수
-const getAuthHeader = () => {
-  const token = localStorage.getItem('accessToken')
-  return token ? { Authorization: `Bearer ${token}` } : {}
-}
-
 const MyBookstore = () => {
   const { t } = useTranslation()
 
@@ -742,10 +736,7 @@ const MyBookstore = () => {
     setLoading(prev => ({ ...prev, myPosts: true }))
     setError(prev => ({ ...prev, myPosts: null })) // 에러 초기화
     try {
-      const response = await axios.get<MyPost[]>('/api/my/posts', {
-        headers: getAuthHeader()
-      })
-      setMyPosts(response.data)
+      setMyPosts(await api.get<MyPost[]>('/my/posts'))
     } catch {
       setError(prev => ({ ...prev, myPosts: t('myBookstore.fetchPostsError') })) // 에러 상태 설정
     } finally {
@@ -759,10 +750,7 @@ const MyBookstore = () => {
     setLoading(prev => ({ ...prev, wishlist: true }))
     setError(prev => ({ ...prev, wishlist: null })) // 에러 초기화
     try {
-      const response = await axios.get<LikedPost[]>('/api/my/likes', {
-        headers: getAuthHeader()
-      })
-      setWishlist(response.data)
+      setWishlist(await api.get<LikedPost[]>('/my/likes'))
     } catch {
       setError(prev => ({
         ...prev,
@@ -818,13 +806,8 @@ const MyBookstore = () => {
   // 내 프로필 ID → 전체 요약 불러오기
   const fetchProfileId = useCallback(async () => {
     try {
-      const response = await axios.get<ApiResponse<{ id: number }>>(
-        '/api/my/profile',
-        {
-          headers: getAuthHeader()
-        }
-      )
-      const uid = response?.data?.data?.id
+      const response = await api.get<ApiResponse<{ id: number }>>('/my/profile')
+      const uid = response?.data?.id
       if (uid) setProfileId(uid)
     } catch {}
   }, [])
@@ -836,13 +819,10 @@ const MyBookstore = () => {
   useEffect(() => {
     const fetchSummary = async (uid: number) => {
       try {
-        const res = await axios.get<{ overallAverage: number | null }>(
-          `/api/reviews/summary/users/${uid}`,
-          {
-            headers: getAuthHeader()
-          }
+        const summary = await api.get<{ overallAverage: number | null }>(
+          `/reviews/summary/users/${uid}`
         )
-        setOverallAvg(res.data?.overallAverage ?? null)
+        setOverallAvg(summary?.overallAverage ?? null)
       } catch {
         setOverallAvg(null)
       }
@@ -870,7 +850,7 @@ const MyBookstore = () => {
   const handleDeleteBook = async (postId: number) => {
     if (window.confirm(t('myBookstore.deleteConfirm'))) {
       try {
-        await axios.delete(`/api/posts/${postId}`, { headers: getAuthHeader() })
+        await api.delete(`/posts/${postId}`)
         alert(t('myBookstore.deleteSuccess'))
         void fetchMyPosts() // 목록 새로고침
       } catch {
@@ -885,9 +865,7 @@ const MyBookstore = () => {
   const handleRemoveFromWishlist = async (postId: number) => {
     if (window.confirm('찜을 해제하시겠습니까?')) {
       try {
-        await axios.delete(`/api/posts/${postId}/like`, {
-          headers: getAuthHeader()
-        })
+        await api.delete(`/posts/${postId}/like`)
         alert('찜이 해제되었습니다.')
         void fetchWishlist() // 찜 목록 새로고침
       } catch {
@@ -929,10 +907,8 @@ const MyBookstore = () => {
       setBuyerError('')
       setBuyerLoading(true)
       try {
-        const res = await axios.get<MyChatRoom[]>('/api/chat/rooms/me', {
-          headers: getAuthHeader()
-        })
-        const rooms = Array.isArray(res.data) ? res.data : []
+        const data = await api.get<MyChatRoom[]>('/chat/rooms/me')
+        const rooms = Array.isArray(data) ? data : []
         const candidates = rooms
           .filter(r => r.salePostId === postId)
           .map(r => ({
@@ -957,11 +933,7 @@ const MyBookstore = () => {
     }
 
     try {
-      await axios.patch(
-        `/api/posts/${postId}/status`,
-        { status },
-        { headers: getAuthHeader() }
-      )
+      await api.patch(`/posts/${postId}/status`, { status })
       alert(t('myBookstore.statusChangeSuccess'))
       void fetchMyPosts()
     } catch (e) {
@@ -986,11 +958,10 @@ const MyBookstore = () => {
     }
     try {
       setConfirmingBuyer(true)
-      await axios.patch(
-        `/api/posts/${buyerModal.postId}/status`,
-        { status: 'SOLD_OUT', buyerId: selectedBuyerId },
-        { headers: getAuthHeader() }
-      )
+      await api.patch(`/posts/${buyerModal.postId}/status`, {
+        status: 'SOLD_OUT',
+        buyerId: selectedBuyerId
+      })
       alert(t('myBookstore.statusChangedToSold'))
       closeBuyerModal()
       void fetchMyPosts()

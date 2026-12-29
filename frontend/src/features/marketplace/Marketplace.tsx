@@ -12,7 +12,8 @@ import {
   FilterButton as OriginalFilterButton,
   Loading
 } from '@/shared/ui'
-import axios, { type AxiosError } from 'axios'
+import type { AxiosError } from 'axios'
+import api from '@/shared/api/client'
 import type { SalePostSummary } from './types'
 
 /** 목록 응답의 페이지 정보. 백엔드는 Spring Page를 보낸다 */
@@ -985,12 +986,6 @@ const BackButton = styled.button`
   }
 `
 
-// 인증 토큰을 가져오는 헬퍼 함수
-const getAuthHeader = () => {
-  const token = localStorage.getItem('accessToken')
-  return token ? { Authorization: `Bearer ${token}` } : {}
-}
-
 // 이미지 로딩 실패 시 안정적으로 대체 컨텐츠를 보여주기 위한 별도 컴포넌트
 const BookImageWithFallback = ({
   src,
@@ -1073,10 +1068,8 @@ const Marketplace = () => {
     // 로그인 상태가 아니면 실행하지 않음
     if (!localStorage.getItem('accessToken')) return
     try {
-      const response = await axios.get<{ postId: number }[]>('/api/my/likes', {
-        headers: getAuthHeader()
-      })
-      const likedIds = new Set(response.data.map(post => post.postId))
+      const likes = await api.get<{ postId: number }[]>('/my/likes')
+      const likedIds = new Set(likes.map(post => post.postId))
       setLikedPostIds(likedIds)
     } catch {}
   }, [])
@@ -1107,7 +1100,7 @@ const Marketplace = () => {
         if (params.minPrice) activeParams.minPrice = params.minPrice
         if (params.maxPrice) activeParams.maxPrice = params.maxPrice
 
-        const { data } = await axios.get<PostListPayload>('/api/posts', {
+        const data = await api.get<PostListPayload>('/posts', {
           params: activeParams,
           timeout: 10000
         })
@@ -1230,13 +1223,11 @@ const Marketplace = () => {
 
     try {
       if (isLiked) {
-        await axios.delete(`/api/posts/${postId}/like`, {
-          headers: getAuthHeader(),
+        await api.delete(`/posts/${postId}/like`, {
           timeout: 5000
         })
       } else {
-        await axios.post(`/api/posts/${postId}/like`, null, {
-          headers: getAuthHeader(),
+        await api.post(`/posts/${postId}/like`, null, {
           timeout: 5000
         })
       }

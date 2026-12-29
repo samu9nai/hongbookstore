@@ -16,9 +16,10 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { getOrCreateChatRoom } from './api/chat'
 import { AuthCtx } from '@/shared/contexts/AuthContext'
 import { createPeerReview, type PeerReviewRole } from '@/shared/api/peerReviews'
-import type { ModerationError } from '@/shared/api/client'
+import api, { type ModerationError } from '@/shared/api/client'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
+import { getReservation } from './api/reservations'
 import type { ChatReservation, ChatRoomResponse } from './types'
 
 /** 화면에 쓰는 거래 상태 */
@@ -692,12 +693,9 @@ const ChatListPage = () => {
       setError(null)
       setLoading(true)
       try {
-        const token = localStorage.getItem('accessToken')
-        const res = await fetch('/api/chat/rooms/me', {
-          headers: { Authorization: `Bearer ${token}` }
-        })
-        if (!res.ok) throw new Error(t('chat.chatRoomFetchFailed'))
-        const data = await res.json()
+        const data = await api.get<RawChatRoom[] | { rooms?: RawChatRoom[] }>(
+          '/chat/rooms/me'
+        )
         setRoomsRaw(Array.isArray(data) ? data : data?.rooms || [])
       } catch (err) {
         setError(err)
@@ -725,11 +723,6 @@ const ChatListPage = () => {
     const need = ids.filter(id => !(id in reservationMap))
     if (!need.length) return
 
-    const token = localStorage.getItem('accessToken') || ''
-    const headers: Record<string, string> = token
-      ? { Authorization: `Bearer ${token}` }
-      : {}
-
     // 동시성 제한(최대 4개씩)
     const maxConcurrency = 4
     let cursor = 0
@@ -742,19 +735,7 @@ const ChatListPage = () => {
         await Promise.all(
           batch.map(async roomId => {
             try {
-              const res = await fetch(`/api/chat/rooms/${roomId}/reservation`, {
-                headers
-              })
-              if (res.status === 204) {
-                collected[roomId] = null
-                return
-              }
-              if (!res.ok) {
-                collected[roomId] = null
-                return
-              }
-              const body = await res.json()
-              collected[roomId] = body || null
+              collected[roomId] = await getReservation(roomId)
             } catch {
               collected[roomId] = null
             }

@@ -20,8 +20,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { AuthCtx } from '@/shared/contexts/AuthContext'
 import { createPeerReview } from '@/shared/api/peerReviews'
-import axios, { type AxiosError, type AxiosRequestConfig } from 'axios'
-import type { ApiResponse } from '@/shared/api/client'
+import type { AxiosError, AxiosRequestConfig } from 'axios'
+import api, { type ApiResponse } from '@/shared/api/client'
 import type { BookCondition, SaleStatus } from './types'
 
 /** 기존 코드가 거래 장소를 찾던 필드. 백엔드는 oncampusPlaceCode·offcampusStationCode만 보낸다 */
@@ -715,12 +715,6 @@ const OtherBookPrice = styled.div`
   margin-bottom: 0.5rem;
 `
 
-// 인증 토큰을 가져오는 헬퍼 함수
-const getAuthHeader = (): Record<string, string> => {
-  const token = localStorage.getItem('accessToken')
-  return token ? { Authorization: `Bearer ${token}` } : {}
-}
-
 // ✅ 역 이름으로 호선을 찾아주는 헬퍼 (중복 시 최초 매칭 반환)
 const SUBWAY_MAP: Record<string, string[]> = {
   /* ...생략: 네가 쓰던 맵 그대로... */
@@ -840,10 +834,7 @@ const PostDetail = () => {
     setLoading(true)
     setError(null)
     try {
-      const response = await axios.get<SalePostDetail>(`/api/posts/${id}`, {
-        headers: getAuthHeader()
-      })
-      setPost(response.data)
+      setPost(await api.get<SalePostDetail>(`/posts/${id}`))
       setSelectedImageIndex(0)
     } catch (err) {
       setError(err)
@@ -855,13 +846,9 @@ const PostDetail = () => {
   const fetchMyLikes = useCallback(async () => {
     if (!localStorage.getItem('accessToken')) return
     try {
-      const response = await axios.get<{ postId?: number; id?: number }[]>(
-        '/api/my/likes',
-        {
-          headers: getAuthHeader()
-        }
-      )
-      const likedIds = new Set(response.data.map(p => p.postId ?? p.id))
+      const likes =
+        await api.get<{ postId?: number; id?: number }[]>('/my/likes')
+      const likedIds = new Set(likes.map(p => p.postId ?? p.id))
       // 라우트가 /posts/:id라 id는 항상 있다
       setLiked(likedIds.has(parseInt(id!)))
     } catch {}
@@ -874,8 +861,10 @@ const PostDetail = () => {
       setLoadingOtherBooks(true)
       const tryFetch = async (url: string, cfg?: AxiosRequestConfig) => {
         try {
-          const res = await axios.get(url, cfg)
-          return res.data
+          return await api.get<RawOtherBook[] | { content?: RawOtherBook[] }>(
+            url,
+            cfg
+          )
         } catch {
           return null
         }
@@ -883,11 +872,11 @@ const PostDetail = () => {
 
       // 1차: /api/posts/seller/{sellerId}
       let data =
-        (await tryFetch(`/api/posts/seller/${sellerId}`)) ||
+        (await tryFetch(`/posts/seller/${sellerId}`)) ||
         // 2차(대체): /api/users/{sellerId}/posts
-        (await tryFetch(`/api/users/${sellerId}/posts`)) ||
+        (await tryFetch(`/users/${sellerId}/posts`)) ||
         // 3차(대체): 검색 API에 sellerId 지원할 때
-        (await tryFetch(`/api/posts`, { params: { sellerId } }))
+        (await tryFetch(`/posts`, { params: { sellerId } }))
 
       try {
         const list: RawOtherBook[] = Array.isArray(data)
@@ -920,13 +909,9 @@ const PostDetail = () => {
     setLiked(newLikedState)
     try {
       if (newLikedState) {
-        await axios.post(`/api/posts/${id}/like`, null, {
-          headers: getAuthHeader()
-        })
+        await api.post(`/posts/${id}/like`)
       } else {
-        await axios.delete(`/api/posts/${id}/like`, {
-          headers: getAuthHeader()
-        })
+        await api.delete(`/posts/${id}/like`)
       }
     } catch {
       setLiked(!newLikedState)
@@ -951,12 +936,10 @@ const PostDetail = () => {
       return
     }
     try {
-      const response = await axios.post<{ id: number }>(
-        `/api/chat/rooms?salePostId=${salePostId}`,
-        {},
-        { headers: getAuthHeader() }
+      const chatRoom = await api.post<{ id: number }>(
+        `/chat/rooms?salePostId=${salePostId}`,
+        {}
       )
-      const chatRoom = response.data
       void navigate(`/chat/${chatRoom.id}`)
     } catch (err) {
       const errorMessage =
@@ -1098,11 +1081,7 @@ const PostDetail = () => {
         reason: reasonEnum,
         ...(reasonEnum === 'OTHER' ? { detail: reportEtcText.trim() } : {})
       }
-      await fetch('/api/reports', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-        body: JSON.stringify(payload)
-      }).catch(() => null)
+      await api.post('/reports', payload)
     } catch {}
   }
 

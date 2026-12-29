@@ -45,12 +45,12 @@
 |---|---|---|
 | 백엔드 컴파일·테스트 | `cd backend && ./gradlew test` | 통과. Docker를 켜고 실행한다. 테스트 90개: `contextLoads` 1개, API 응답 회귀 테스트 `ApiContractTest` 6개, 구해요 소유자 검사 `WantedOwnershipTest` 7개, 채팅방 참가자 검사 `ChatRoomAccessTest` 5개, 실시간 채팅 인증·참가자 검사 `ChatStompAccessTest` 19개, 회원 API 접근·공개 필드 검사 `UserApiAccessTest` 6개, 알림 구독 인증 검사 `NotificationStreamAuthTest` 8개, 소셜 로그인 쿠키 검사 `OAuth2LoginCookieTest` 8개, 허용 출처 검사 `AllowedOriginsTest` 6개, access 토큰 종류 검사 `AccessTokenTypeTest` 3개, 개발용 로그인 검사 `LocalLoginTest` 3개와 `LocalLoginProfileTest` 7개, 유해 표현 검사 설정 검사 `ToxicFilterOptInTest` 5개, MySQL 마이그레이션·동시 저장 검사 `FlywayMigrationTest` 2개, 긴 본문·메시지 저장 검사 `TextLengthTest` 4개. 테스트는 Redis 블랙리스트 조회를 목으로 대신한다 |
 | 프론트 설치 | `pnpm install` (저장소 루트) | Node 26.12.1(`.node-version`), pnpm 12.10.0(`packageManager`). Node 26에는 corepack이 없어 `npm install -g corepack`으로 따로 설치한다 |
-| 프론트 빌드 | `pnpm build` | 통과. 메인 JS 청크 약 1,051 kB |
+| 프론트 빌드 | `pnpm build` | 통과. 메인 JS 청크 약 1,039 kB |
 | 프론트 타입 검사 | `pnpm type-check` | 통과. TypeScript 7이 `src`의 `.ts`·`.tsx`를 `strict`로 검사한다. `allowJs`는 끈다(#68). 앱이 읽는 환경 변수와 전역 값의 타입은 `src/env.d.ts`에 있다 |
 | 프론트 린트 | `pnpm lint` | **오류 2개, 경고 0개** (oxlint type-aware). 남은 2개는 Vercel 함수 `frontend/api/*.js`에 있다. 바꾼 파일의 오류·경고는 0건으로 만든다(D-L) |
 | 프론트 서식 | `pnpm format:check` | 통과 (Prettier) |
 | 프론트 단위 테스트 | `pnpm test:unit --run` | 통과. Vitest 테스트 7개. DOM이 필요한 테스트는 파일 첫 줄에 `// @vitest-environment jsdom`을 적는다 |
-| 프론트 e2e | `pnpm test:e2e` | 통과. Chromium 테스트 9개: 홈 화면과 로그인 화면 스모크 2개, 모바일 본문 폭과 메뉴 이동 `mobile-layout.spec.ts` 6개, 판매글 상세의 책 상태 `post-detail.spec.ts` 1개. 백엔드 없이 가짜 API 응답으로 실행한다. 처음 한 번 `pnpm --filter @hongbookstore/frontend exec playwright install chromium`이 필요하다 |
+| 프론트 e2e | `pnpm test:e2e` | 통과. Chromium 테스트 12개: 홈 화면과 로그인 화면 스모크 2개, 401 응답 처리 `api-auth.spec.ts` 3개, 모바일 본문 폭과 메뉴 이동 `mobile-layout.spec.ts` 6개, 판매글 상세의 책 상태 `post-detail.spec.ts` 1개. 백엔드 없이 가짜 API 응답으로 실행한다. 처음 한 번 `pnpm --filter @hongbookstore/frontend exec playwright install chromium`이 필요하다 |
 
 - 커밋하면 pre-commit 훅이 스테이징한 프론트 파일에 oxlint `--fix`와 Prettier를 실행한다. 오류가 남으면 커밋을 막는다.
 - push하면 pre-push 훅이 `git lfs pre-push`를 실행한다. Husky가 `core.hooksPath`를 바꿔서 `.git/hooks`의 LFS 훅은 실행되지 않는다.

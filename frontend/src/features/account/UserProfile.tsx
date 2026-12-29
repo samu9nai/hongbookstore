@@ -2,8 +2,8 @@ import React, { useEffect, useState, useCallback } from 'react'
 import styled from 'styled-components'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import axios, { type AxiosError } from 'axios'
-import type { ApiResponse } from '@/shared/api/client'
+import type { AxiosError } from 'axios'
+import api, { type ApiResponse } from '@/shared/api/client'
 import {
   getUserPeerReviews,
   getUserPeerSummary,
@@ -111,15 +111,6 @@ const SmallBtn = styled.button`
   cursor: pointer;
 `
 
-function getAuthHeaders() {
-  const token =
-    localStorage.getItem('accessToken') ||
-    localStorage.getItem('JWT') ||
-    localStorage.getItem('jwt') ||
-    localStorage.getItem('token')
-  return token ? { Authorization: `Bearer ${token}` } : {}
-}
-
 function pickDisplayName(
   u: UserNameSource | null | undefined,
   fallbackId: string
@@ -142,32 +133,27 @@ function pickDisplayName(
 
 /** 가능한 기존 엔드포인트만 시도 (백엔드 추가 없음) */
 async function resolveUserName(uid: string) {
-  const headers = getAuthHeaders()
-
   // 1) 일반 사용자 조회가 이미 있다면 (있을 수도/없을 수도)
   const userEndpoints = [
-    `/api/users/${uid}`,
-    `/api/user/${uid}`,
-    `/api/users/${uid}/profile`
+    `/users/${uid}`,
+    `/user/${uid}`,
+    `/users/${uid}/profile`
   ]
   for (const url of userEndpoints) {
     try {
-      const r = await axios.get<UserNameSource>(url, { headers, timeout: 7000 })
-      const name = pickDisplayName(r?.data, uid)
+      const user = await api.get<UserNameSource>(url, { timeout: 7000 })
+      const name = pickDisplayName(user, uid)
       if (name && !/^사용자\s?#?\d+$/i.test(name)) return name
     } catch {}
   }
 
   // 2) 판매자 글 목록에서 sellerNickname 얻기 (이미 프로젝트에 존재)
   try {
-    const r = await axios.get<SellerPostNameSource[]>(
-      `/api/posts/seller/${uid}?page=0&size=1`,
-      {
-        headers,
-        timeout: 7000
-      }
+    const posts = await api.get<SellerPostNameSource[]>(
+      `/posts/seller/${uid}?page=0&size=1`,
+      { timeout: 7000 }
     )
-    const first = Array.isArray(r?.data) ? r.data[0] : null
+    const first = Array.isArray(posts) ? posts[0] : null
     const name =
       first?.sellerNickname ||
       first?.sellerName ||

@@ -3,7 +3,12 @@ import React, { useState, useRef, useEffect, useContext, useMemo } from 'react'
 import styled from 'styled-components'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
+import type { AxiosError } from 'axios'
 import { AuthCtx } from '@/shared/contexts/AuthContext'
+import api, {
+  type ApiResponse,
+  type ModerationError
+} from '@/shared/api/client'
 import type { UserLocation } from './LocationContext'
 import type { MapPlace } from './Navermap'
 import type { UserCategoryItem } from './UserCategory'
@@ -26,16 +31,16 @@ import {
 import { displayMaskedName } from '@/shared/lib/nameMask'
 
 const NAVER_CLIENT_ID = import.meta.env.VITE_NAVER_MAP_CLIENT_ID
-const DIRECTIONS_ENDPOINT = '/api/directions/driving'
-const SEARCH_ENDPOINT = '/api/places/search'
+const DIRECTIONS_ENDPOINT = '/directions/driving'
+const SEARCH_ENDPOINT = '/places/search'
 
 // ✅ 리뷰 API 엔드포인트
-const REVIEW_LIST = (id: MapPlace['id']) => `/api/places/${id}/reviews`
+const REVIEW_LIST = (id: MapPlace['id']) => `/places/${id}/reviews`
 const REVIEW_REACT = (reviewId: number) =>
-  `/api/places/reviews/${reviewId}/reactions`
+  `/places/reviews/${reviewId}/reactions`
 const REVIEW_DELETE = (placeId: MapPlace['id'], reviewId: number) =>
-  `/api/places/reviews/${reviewId}`
-const REVIEW_UPLOAD = '/api/reviews/images'
+  `/places/reviews/${reviewId}`
+const REVIEW_UPLOAD = '/reviews/images'
 
 /* ===================== 타입 ===================== */
 type ReviewReaction = 'LIKE' | 'DISLIKE'
@@ -95,6 +100,12 @@ interface RawReview {
 }
 
 /** 리뷰 목록 응답. 백엔드 ReviewDtos.ListRes와 같다 */
+interface ReviewErrorBody {
+  message?: string
+  error?: string
+  detail?: string
+}
+
 interface ReviewListRes {
   averageRating?: number
   reviewCount?: number
@@ -306,6 +317,14 @@ function maskReviewerName(rawName: string, deactivated: boolean, t: TFunction) {
 
 /* ===================== 기타 유틸 ===================== */
 // 네이버 로컬검색 item에서 위경도 추출 (mapx/mapy는 1e7 스케일된 WGS84)
+/** 서버 오류 본문의 문구. 컨트롤러마다 message, error, detail 중 하나에 담는다 */
+function errorText(e: unknown): string {
+  const data = (e as AxiosError<ReviewErrorBody | string>).response?.data
+  if (!data) return ''
+  if (typeof data === 'string') return data
+  return data.message || data.error || data.detail || ''
+}
+
 function extractLatLngFromNaverItem(item: StartSearchItem): LatLngValue | null {
   const toNum = (v: number | string | undefined) =>
     v == null ? NaN : Number(v)
@@ -446,16 +465,8 @@ const PlaceDetailModal = ({
     typeof reviewCount === 'number' ? reviewCount : reviews.length
 
   /* ===================== API ===================== */
-  const fetchReviewsRaw = async (): Promise<ReviewListRes> => {
-    // 호출하는 곳에서 place를 확인했다
-    const res = await fetch(REVIEW_LIST(place!.id), {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}`
-      }
-    })
-    if (!res.ok) throw new Error('리뷰 조회 실패')
-    return res.json()
-  }
+  // 호출하는 곳에서 place를 확인했다
+  const fetchReviewsRaw = () => api.get<ReviewListRes>(REVIEW_LIST(place!.id))
 
   const fetchReviews = async () => {
     if (!place?.id) return
@@ -511,18 +522,8 @@ const PlaceDetailModal = ({
   }
 
   // ❗️중복 판별
-  const detectDuplicateOnError = async (res: Response) => {
+  const detectDuplicateOnError = async (bodyText: string) => {
     try {
-      const clone = res.clone()
-      const ct = clone.headers.get('content-type') || ''
-      let bodyText = ''
-      if (ct.includes('application/json')) {
-        const j = await clone.json().catch(() => null)
-        bodyText =
-          (j?.message || j?.error || j?.detail || JSON.stringify(j || '')) + ''
-      } else {
-        bodyText = await clone.text().catch(() => '')
-      }
       if (/이미\s*이\s*장소.*리뷰.*작성/i.test(bodyText)) return true
 
       if (!currentUserId) return false
@@ -544,27 +545,11 @@ const PlaceDetailModal = ({
     try {
       const form = new FormData()
       for (const f of files) form.append('files', f)
-      const res = await fetch(REVIEW_UPLOAD, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}`
-        },
-        body: form
-      })
-
-      if (!res.ok) {
-        const ct = res.headers.get('content-type') || ''
-        const msg = ct.includes('application/json')
-          ? (await res.json().catch(() => ({})))?.error || ''
-          : await res.text().catch(() => '')
-        if (/최대\s*3개/i.test(msg))
-          showToast('사진/GIF는 최대 3개까지만 업로드할 수 있습니다.')
-        throw new Error('upload failed')
-      }
-
-      const data = await res.json() // { urls: [...] }
+      const data = await api.post<{ urls?: string[] }>(REVIEW_UPLOAD, form)
       return data.urls || []
-    } catch {
+    } catch (e) {
+      if (/최대\s*3개/i.test(errorText(e)))
+        showToast('사진/GIF는 최대 3개까지만 업로드할 수 있습니다.')
       return []
     }
   }
@@ -582,76 +567,38 @@ const PlaceDetailModal = ({
 
       const photoUrls = await uploadReviewPhotos(newReviewFiles)
 
-      const res = await fetch(REVIEW_LIST(place!.id), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}`
-        },
-        body: JSON.stringify({
-          rating: newReview.rating,
-          content: newReview.content,
-          photoUrls
-        })
+      await api.post(REVIEW_LIST(place!.id), {
+        rating: newReview.rating,
+        content: newReview.content,
+        photoUrls
       })
-
-      if (!res.ok) {
-        const isDup = await detectDuplicateOnError(res)
-        if (isDup) {
-          setReviewError(t('map.reviewAlreadyExists'))
-          showToast(t('map.reviewAlreadyExistsToast'))
-          return
-        }
-
-        try {
-          const ct = res.headers.get('content-type') || ''
-          if (ct.includes('application/json')) {
-            const json = await res
-              .clone()
-              .json()
-              .catch(() => null)
-            if (json?.success === false && json?.data?.field) {
-              const d = json.data
-              const lvl = d.predictionLevel
-                ? ` (${d.predictionLevel}${typeof d.malicious === 'number' ? `, ${Math.round(d.malicious * 100)}%` : ''})`
-                : ''
-              setReviewError(
-                (json.message || '부적절한 표현이 감지되었습니다.') + lvl
-              )
-              const el = document.querySelector('textarea')
-              if (el && typeof el.focus === 'function') el.focus()
-              return
-            }
-            const msg =
-              (json?.message || json?.error || json?.detail || '') + ''
-            if (/최대\s*3개/i.test(msg)) {
-              showToast('사진/GIF는 최대 3개까지만 업로드할 수 있습니다.')
-              return
-            }
-          } else {
-            const text = await res
-              .clone()
-              .text()
-              .catch(() => '')
-            if (/최대\s*3개/i.test(text)) {
-              showToast('사진/GIF는 최대 3개까지만 업로드할 수 있습니다.')
-              return
-            }
-          }
-        } catch {
-          /* no-op */
-        }
-
-        showToast(t('map.reviewRegistrationFailed'))
-        return
-      }
 
       setNewReview({ rating: 5, content: '', photos: [] })
       setNewReviewFiles([])
       if (fileInputRef.current) fileInputRef.current.value = ''
       await fetchReviews()
       showToast('리뷰가 등록되었습니다.')
-    } catch {
+    } catch (e) {
+      const err = e as ModerationError
+      const message = errorText(e)
+      if (err.response && (await detectDuplicateOnError(message))) {
+        setReviewError(t('map.reviewAlreadyExists'))
+        showToast(t('map.reviewAlreadyExistsToast'))
+        return
+      }
+      if (err.isModeration) {
+        const lvl = err.predictionLevel
+          ? ` (${err.predictionLevel}${typeof err.malicious === 'number' ? `, ${Math.round(err.malicious * 100)}%` : ''})`
+          : ''
+        setReviewError(err.message + lvl)
+        const el = document.querySelector('textarea')
+        if (el && typeof el.focus === 'function') el.focus()
+        return
+      }
+      if (/최대\s*3개/i.test(message)) {
+        showToast('사진/GIF는 최대 3개까지만 업로드할 수 있습니다.')
+        return
+      }
       showToast(t('map.reviewRegistrationFailed'))
     }
   }
@@ -662,27 +609,16 @@ const PlaceDetailModal = ({
     if (!confirm(t('map.confirmDeleteReview'))) return
 
     try {
-      const res = await fetch(REVIEW_DELETE(place!.id, reviewId), {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}`
-        }
-      })
-
-      if (res.status === 204) {
-        await fetchReviews()
-        return showToast('리뷰를 삭제했습니다.')
-      }
-
-      if (res.status === 401) return showToast('로그인이 필요합니다.')
-      if (res.status === 403) return showToast(t('map.onlyOwnReviewCanDelete'))
-      if (res.status === 404) return showToast(t('map.reviewNotFound'))
-      if (res.status === 409) return showToast(t('map.cannotDeleteReview'))
-      if (res.status === 500)
-        return showToast('서버 오류로 삭제에 실패했습니다.')
-
-      showToast('리뷰 삭제에 실패했습니다.')
-    } catch {
+      await api.delete(REVIEW_DELETE(place!.id, reviewId))
+      await fetchReviews()
+      showToast('리뷰를 삭제했습니다.')
+    } catch (e) {
+      const status = (e as AxiosError).response?.status
+      if (status === 401) return showToast('로그인이 필요합니다.')
+      if (status === 403) return showToast(t('map.onlyOwnReviewCanDelete'))
+      if (status === 404) return showToast(t('map.reviewNotFound'))
+      if (status === 409) return showToast(t('map.cannotDeleteReview'))
+      if (status === 500) return showToast('서버 오류로 삭제에 실패했습니다.')
       showToast('리뷰 삭제에 실패했습니다.')
     }
   }
@@ -747,12 +683,8 @@ const PlaceDetailModal = ({
         })
       )
 
-      await fetch(REVIEW_REACT(reviewId) + '?type=LIKE', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}`
-        }
-      })
+      // 실패해도 아래에서 목록을 다시 불러와 서버 상태로 되돌린다
+      await api.post(REVIEW_REACT(reviewId) + '?type=LIKE').catch(() => null)
       await fetchReviews()
     } catch {
       /* no-op */
@@ -788,12 +720,8 @@ const PlaceDetailModal = ({
         })
       )
 
-      await fetch(REVIEW_REACT(reviewId) + '?type=DISLIKE', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}`
-        }
-      })
+      // 실패해도 아래에서 목록을 다시 불러와 서버 상태로 되돌린다
+      await api.post(REVIEW_REACT(reviewId) + '?type=DISLIKE').catch(() => null)
       await fetchReviews()
     } catch {
       /* no-op */
@@ -941,11 +869,9 @@ const PlaceDetailModal = ({
         try {
           const startParam = `${start.lng()},${start.lat()}`
           const goalParam = `${dest.lng()},${dest.lat()}`
-          const res = await fetch(
-            `${DIRECTIONS_ENDPOINT}?start=${encodeURIComponent(startParam)}&goal=${encodeURIComponent(goalParam)}&option=traoptimal`
-          )
-          if (!res.ok) throw new Error('경로 조회 실패')
-          const body: DirectionsResponse = await res.json()
+          const body = await api.get<DirectionsResponse>(DIRECTIONS_ENDPOINT, {
+            params: { start: startParam, goal: goalParam, option: 'traoptimal' }
+          })
 
           const track = body?.route?.traoptimal?.[0]
           const naverPath = track?.path || []
@@ -990,15 +916,9 @@ const PlaceDetailModal = ({
     if (!q) return
     setSearching(true)
     try {
-      const token = localStorage.getItem('accessToken')
-      const res = await fetch(
-        `${SEARCH_ENDPOINT}?query=${encodeURIComponent(q)}`,
-        {
-          headers: token ? { Authorization: `Bearer ${token}` } : {}
-        }
-      )
-      const data: StartSearchItem[] | { items?: StartSearchItem[] } =
-        await res.json()
+      const data = await api.get<
+        StartSearchItem[] | { items?: StartSearchItem[] }
+      >(SEARCH_ENDPOINT, { params: { query: q } })
       const items = Array.isArray(data)
         ? data
         : Array.isArray(data.items)

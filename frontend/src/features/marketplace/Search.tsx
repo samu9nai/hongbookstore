@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import styled from 'styled-components'
 import { LucideBook, LucideSearch, LucideUser } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import api from '@/shared/api/client'
 import {
   Container,
   Grid,
@@ -275,17 +275,14 @@ const Search = () => {
       }
       if (params.query) activeParams.query = params.query
 
-      const response = await axios.get<SpringPage<SalePostSummary>>(
-        '/api/posts',
-        {
-          params: activeParams
-        }
-      )
-      setPosts(response.data.content)
+      const result = await api.get<SpringPage<SalePostSummary>>('/posts', {
+        params: activeParams
+      })
+      setPosts(result.content)
       setPageInfo({
-        totalPages: response.data.totalPages,
-        totalElements: response.data.totalElements,
-        currentPage: response.data.number
+        totalPages: result.totalPages,
+        totalElements: result.totalElements,
+        currentPage: result.number
       })
     } catch {
     } finally {
