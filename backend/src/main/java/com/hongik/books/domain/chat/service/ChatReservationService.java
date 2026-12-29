@@ -51,6 +51,9 @@ public class ChatReservationService {
         if (!user.id().equals(room.getBuyer().getId())) {
             throw new IllegalArgumentException("구매자만 예약을 요청할 수 있습니다.");
         }
+        if (room.getSalePost().isDeleted()) {
+            throw new IllegalArgumentException("삭제된 판매글은 예약할 수 없습니다.");
+        }
 
         // 시간 파싱 (ISO-8601 가정: 2025-08-29T12:30:00Z, 또는 로컬 시각)
         LocalDateTime reservedAt = parseToLocalDateTime(req.reservedAt());

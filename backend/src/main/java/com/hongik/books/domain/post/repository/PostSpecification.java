@@ -17,6 +17,11 @@ import java.util.List;
  * 각 메서드가 검색 조건 '레고 블록' 하나에 해당
  */
 public class PostSpecification {
+    // 삭제하지 않은 게시글만 남기는 Specification
+    public static Specification<SalePost> notDeleted() {
+        return (root, criteriaQuery, criteriaBuilder) -> criteriaBuilder.isNull(root.get("deletedAt"));
+    }
+
     // 검색어(query)로 필터링하는 Specification
     public static Specification<SalePost> hasQuery(String query) {
         return (root, criteriaQuery, criteriaBuilder) -> {

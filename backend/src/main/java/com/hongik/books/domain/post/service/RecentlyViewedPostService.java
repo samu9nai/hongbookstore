@@ -49,8 +49,8 @@ public class RecentlyViewedPostService {
     public List<SalePostSummaryResponseDTO> list(Long userId, int limit) {
         if (userId == null) return List.of();
         List<RecentlyViewedPost> records = (limit <= 5)
-                ? recentlyViewedPostRepository.findTop5ByUserIdOrderByViewedAtDesc(userId)
-                : recentlyViewedPostRepository.findTop10ByUserIdOrderByViewedAtDesc(userId);
+                ? recentlyViewedPostRepository.findTop5ByUserIdAndSalePostDeletedAtIsNullOrderByViewedAtDesc(userId)
+                : recentlyViewedPostRepository.findTop10ByUserIdAndSalePostDeletedAtIsNullOrderByViewedAtDesc(userId);
 
         return records.stream()
                 .map(r -> SalePostSummaryResponseDTO.fromEntity(r.getSalePost()))

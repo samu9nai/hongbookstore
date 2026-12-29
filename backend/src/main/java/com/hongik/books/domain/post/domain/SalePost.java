@@ -15,6 +15,7 @@ import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.Check;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -128,6 +129,9 @@ public class SalePost {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
+    // 삭제한 시각. 채팅과 거래 기록이 참조하므로 행은 남긴다
+    private Instant deletedAt;
+
     @Builder
     public SalePost(User seller, Book book, String postTitle, String postContent,
                     Integer price, SaleStatus status, String locationName,
@@ -186,6 +190,14 @@ public class SalePost {
     public void changeStatus(SaleStatus newStatus) { this.status = newStatus; }
 
     public void setBuyer(User buyer) { this.buyer = buyer; }
+
+    /** 판매글을 숨기고 첨부 이미지 기록을 지운다. */
+    public void delete() {
+        this.deletedAt = Instant.now();
+        this.postImages.clear();
+    }
+
+    public boolean isDeleted() { return deletedAt != null; }
 
     // --- Invariants ---
     private static final int PRICE_MIN = 0;
