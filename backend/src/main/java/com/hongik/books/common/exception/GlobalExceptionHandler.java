@@ -2,6 +2,7 @@ package com.hongik.books.common.exception;
 
 import com.hongik.books.common.dto.ApiResponse;
 import com.hongik.books.common.dto.ModerationErrorDTO;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -71,8 +72,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(DataIntegrityViolationException ex) {
-        // 주로 unique 제약조건 위반 등
-        return build(HttpStatus.BAD_REQUEST, "이미 사용 중인 값입니다. 입력한 값을 다시 확인해 주세요.");
+        if (ex.getCause() instanceof org.hibernate.exception.ConstraintViolationException violation
+                && violation.getKind() == ConstraintKind.UNIQUE) {
+            return build(HttpStatus.BAD_REQUEST, "이미 사용 중인 값입니다. 입력한 값을 다시 확인해 주세요.");
+        }
+        return build(HttpStatus.BAD_REQUEST, "입력한 값을 저장할 수 없습니다. 길이와 형식을 다시 확인해 주세요.");
     }
 
     @ExceptionHandler(ModerationException.class)
