@@ -20,16 +20,15 @@
 
 ## 다음 작업 순서 (제안)
 
-1. **BE-15**: 판매글 본문과 채팅 메시지의 길이 제한을 고친다. 한글 86자부터 저장에 실패하므로 먼저 고친다. 첫 스키마 변경 파일(`V2`)이 된다.
-2. **UX-01, UX-02**: 모바일 레이아웃과 잘못된 책 상태 표시를 고친다. 범위가 작고 사용자에게 바로 보인다.
-3. **FE-03**: API 호출을 공통 클라이언트로 통일한다. 401 재발급을 한 곳에서 처리하려면 SEC-06보다 먼저 끝내야 한다.
-4. **SEC-06, FE-05**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03). 채팅 연결의 인증이 바뀌므로 채팅 라이브러리도 이때 바꾼다. 알림 구독 코드를 함께 고치므로 FE-32를 같이 또는 바로 다음에 정리한다. 회원 ID 입력 창(FE-33)도 함께 지운다.
-5. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
-6. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. 동시 요청은 `@MySqlTest`로 재현한다. D-01, D-02 결정이 필요하다.
-7. **UX-03, UX-04**: 접근성과 오류 화면을 고치고 알림·확인 창을 통일한다.
-8. **UX-05, FE-06, FE-35**: 큰 화면을 나누면서 스타일을 Tailwind로 옮기고, 서버 데이터를 TanStack Query로 관리한다(D-13).
-9. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
-10. **FE-34**: 책 표지 보정과 ISBN 인식을 실험한다(D-15). 그 뒤에 Next.js 도입을 다시 정한다(D-14).
+1. **UX-01, UX-02**: 모바일 레이아웃과 잘못된 책 상태 표시를 고친다. 범위가 작고 사용자에게 바로 보인다.
+2. **FE-03**: API 호출을 공통 클라이언트로 통일한다. 401 재발급을 한 곳에서 처리하려면 SEC-06보다 먼저 끝내야 한다.
+3. **SEC-06, FE-05**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03). 채팅 연결의 인증이 바뀌므로 채팅 라이브러리도 이때 바꾼다. 알림 구독 코드를 함께 고치므로 FE-32를 같이 또는 바로 다음에 정리한다. 회원 ID 입력 창(FE-33)도 함께 지운다.
+4. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
+5. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. 동시 요청은 `@MySqlTest`로 재현한다. D-01, D-02 결정이 필요하다.
+6. **UX-03, UX-04**: 접근성과 오류 화면을 고치고 알림·확인 창을 통일한다.
+7. **UX-05, FE-06, FE-35**: 큰 화면을 나누면서 스타일을 Tailwind로 옮기고, 서버 데이터를 TanStack Query로 관리한다(D-13).
+8. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
+9. **FE-34**: 책 표지 보정과 ISBN 인식을 실험한다(D-15). 그 뒤에 Next.js 도입을 다시 정한다(D-14).
 
 ## 보안 (SEC)
 
@@ -146,7 +145,6 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | BE-12 | P2 | 대기 | 내 위치·사용자 장소 분류·신고 API의 권한 검사 테스트가 없다(BE-03에서 나눔). 완료 조건: ① 다른 회원의 위치와 장소 분류를 조회·수정·삭제할 수 없다는 테스트 ② 신고 조회는 관리자만 할 수 있다는 테스트. 신고 삭제는 `SecurityConfig`에 규칙만 있고 API가 없다. 403·404를 확인하려면 BE-13을 먼저 고친다 | `domain/location/service/MyLocationService.java:63`, `domain/usercategory/service/UserCategoryService.java:43`, `config/SecurityConfig.java` | H-07 (소스 확인) |
 | BE-13 | P2 | 대기 | 서비스가 `ResponseStatusException`으로 알린 404·403이 500으로 나간다. 포괄 예외 처리기가 모두 서버 오류로 바꾼다. 없는 장소 분류와 없는 장소 후기를 삭제하는 요청에서 500을 확인했다. 원인이 BE-04와 같아 함께 고칠 수 있다 | `common/exception/GlobalExceptionHandler.java:127`, `domain/usercategory/service/UserCategoryService.java:57`, `domain/review/place/service/PlaceReviewService.java:108`, `domain/report/service/ReportService.java:97` | #109 (404는 실행 확인, 403은 소스 확인) |
 | BE-14 | P3 | 대기 | 외부 API 호출에 `RestTemplate`(4개 클래스)과 `WebClient`(2개 클래스)를 섞어 쓴다. `RestClient`로 통일하고, 필요 없어진 WebFlux 의존성을 지운다(D-12) | `common/controller/NaverApiController.java`, `common/controller/DirectionController.java`, `domain/weather/kma/KmaClient.java`, `domain/place/service/PlaceService.java`, `domain/book/client/KakaoBookApiClient.java`, `moderation/toxic/ToxicFilterClient.java` | #116 (소스 확인), D-12 |
-| BE-15 | P1 | 대기 | 판매글 본문과 채팅 메시지를 255바이트까지만 저장할 수 있다. `@Lob`에 길이를 적지 않아 MySQL 컬럼이 `tinytext`다. 본문 입력 제한은 5,000자인데 한글 86자부터 400이 나고, "이미 사용 중인 값입니다"라는 틀린 문구를 돌려준다. H2 테스트에서는 드러나지 않는다. 완료 조건: ① 입력 제한까지 저장된다는 `@MySqlTest` ② 컬럼을 늘리는 Flyway 파일 ③ 길이 초과를 중복 값으로 안내하지 않는다 | `domain/post/domain/SalePost.java:54`, `domain/chat/domain/ChatMessage.java:42`, `common/exception/GlobalExceptionHandler.java:72` | #120 (판매글은 실행 확인, 채팅은 컬럼 형식만 확인) |
 | OPS-02 | P2 | 대기 | DB 트랜잭션 안에서 외부 저장소에 업로드하고, 커밋 전에 알림을 보낸다 | `domain/post/service/SalePostService.java:41`, `:332`, `domain/chat/service/ChatReservationService.java` | H-06 |
 | OPS-03 | P2 | 대기 | STOMP simple broker와 SSE emitter가 프로세스 메모리에 있어 인스턴스 1개에서만 동작한다. 이 전제를 문서와 설정에 명시해야 한다 | `config/WebSocketConfig.java`, `domain/notification/sse/EmitterRepository.java` | H-06 |
 | OPS-05 | P2 | 대기 | WebClient 하나를 위해 webflux 전체를 쓴다. Boot 4.1에서 `spring-boot-starter-webclient`를 더했지만 webflux도 남아 있다(#78). macOS 전용 netty 의존성이 운영 빌드에 들어간다. `RestTemplate`에 제한 시간이 없다 | `backend/build.gradle.kts:36`, `:39`, `config/RestTemplateConfig.java` | C |
@@ -190,6 +188,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | FE-19 | #55 | 프론트엔드 `src`를 `app`·`features`·`shared` 세 층으로 옮겼다(D-P) | 사용자 요청 |
 | FE-20 | #55 | auth 화면이 `app/i18n`을 가져와 D-P의 의존 방향을 어기던 import를 지웠다 | [PR #55 리뷰](reviews/2026-10-10-codex-pr55.md) (소스 확인) |
 | BE-05 | #78 | 인증 거절 테스트의 `Location` 단언이 다른 경로·origin도 통과시키던 문제를 두 표기만 정확히 허용하도록 고쳤다 | [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md) (실행 확인) |
+| BE-15 | #123 | 판매글 본문과 채팅 메시지의 컬럼을 `tinytext`에서 `text`로 늘렸다(`V2`). 한글 86자부터 실패하던 본문을 입력 제한 5,000자까지 저장한다. 중복이 아닌 저장 오류를 "이미 사용 중인 값"으로 안내하지 않는다 | `TextLengthTest` (#122) |
 | OPS-04 | #14 | 활성 CI를 만들었다 | C, H-07 |
 | OPS-08 | #78 | OSS 지원이 끝난 Spring Boot 3.5.10을 4.1.1로 올렸다(D-U) | api.spring.io |
 | OPS-09 | #51 | Husky가 Git LFS push 훅을 가리던 문제를 `.husky/pre-push`로 고쳤다 | #48, PR #49 (실행 확인) |

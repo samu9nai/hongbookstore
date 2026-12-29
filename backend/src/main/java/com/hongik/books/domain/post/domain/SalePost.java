@@ -51,8 +51,7 @@ public class SalePost {
     @Column(nullable = false)
     private String postTitle;
 
-    @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String postContent;
 
     @Column(nullable = false)
