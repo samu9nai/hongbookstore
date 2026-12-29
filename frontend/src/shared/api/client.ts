@@ -96,6 +96,7 @@ instance.interceptors.response.use(
       console.error('인증되지 않은 요청입니다. 자동 로그아웃됩니다.')
       localStorage.removeItem('accessToken')
       localStorage.removeItem('refreshToken')
+      localStorage.removeItem('user')
       // 페이지를 새로고침하며 이동하여 모든 상태를 초기화합니다.
       window.location.href = '/login'
       return Promise.reject(error)

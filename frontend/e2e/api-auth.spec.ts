@@ -40,3 +40,21 @@ test('비로그인 방문자의 요청이 401을 받아도 보던 화면에 남�
   expect(statuses).toContain(401)
   await expect(page).toHaveURL('/marketplace')
 })
+
+test('401로 로그아웃하면 저장된 회원 정보도 지운다', async ({ page }) => {
+  await page.route(
+    url => url.pathname.startsWith('/api/'),
+    route => route.fulfill(unauthorized)
+  )
+  await page.goto('/login')
+  await page.evaluate(`
+    localStorage.setItem('accessToken', 'e30.' + btoa('{"id":1}') + '.sig')
+    localStorage.setItem('user', '{"id":1}')
+  `)
+
+  await page.goto('/marketplace')
+  await expect(page).toHaveURL('/login')
+  expect(await page.evaluate(`localStorage.getItem('accessToken')`)).toBeNull()
+  // 남아 있으면 비로그인 화면이 내 글의 수정·삭제 버튼을 보여 준다
+  expect(await page.evaluate(`localStorage.getItem('user')`)).toBeNull()
+})
