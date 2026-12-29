@@ -2,8 +2,10 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import type { InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import api from '@/shared/api/client'
 import { WritingProvider } from '@/shared/contexts/WritingContext'
 import WantedDetail from './WantedDetail'
 
@@ -11,31 +13,27 @@ import WantedDetail from './WantedDetail'
 const payload = btoa(JSON.stringify({ id: 1, nickname: 'writer' }))
 const token = `e30.${payload}.sig`
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' }
-  })
-
 describe('WantedDetail 삭제', () => {
   let container: HTMLDivElement
   let root: Root
-  let fetchMock: ReturnType<typeof vi.fn>
+  const originalAdapter = api.defaults.adapter
+  const adapter = vi.fn((config: InternalAxiosRequestConfig) => {
+    const reply = (data: unknown, status = 200) =>
+      Promise.resolve({ data, status, statusText: '', headers: {}, config })
+    if (config.method === 'delete') return reply('', 204)
+    if (config.url?.endsWith('/comments')) return reply([])
+    return reply({
+      data: { id: 7, requesterId: 1, title: '자료구조 책 구해요' }
+    })
+  })
 
   beforeEach(() => {
     ;(
       globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
     ).IS_REACT_ACT_ENVIRONMENT = true
     localStorage.setItem('accessToken', token)
-    fetchMock = vi.fn((url: string, init?: RequestInit) => {
-      if (init?.method === 'DELETE')
-        return Promise.resolve(new Response(null, { status: 204 }))
-      if (url.endsWith('/comments')) return Promise.resolve(json([]))
-      return Promise.resolve(
-        json({ data: { id: 7, requesterId: 1, title: '자료구조 책 구해요' } })
-      )
-    })
-    vi.stubGlobal('fetch', fetchMock)
+    adapter.mockClear()
+    api.defaults.adapter = adapter
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -45,13 +43,11 @@ describe('WantedDetail 삭제', () => {
     act(() => root.unmount())
     container.remove()
     localStorage.clear()
-    vi.unstubAllGlobals()
+    api.defaults.adapter = originalAdapter
   })
 
   const deleteCalls = () =>
-    fetchMock.mock.calls.filter(
-      ([, init]) => (init as RequestInit | undefined)?.method === 'DELETE'
-    )
+    adapter.mock.calls.filter(([config]) => config.method === 'delete')
 
   const clickButton = (text: string) => {
     const button = [...container.querySelectorAll('button')].find(
