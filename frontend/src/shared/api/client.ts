@@ -1,7 +1,8 @@
 import axios, {
   type AxiosError,
   type AxiosInstance,
-  type AxiosRequestConfig
+  type AxiosRequestConfig,
+  type InternalAxiosRequestConfig
 } from 'axios'
 
 /** 백엔드 공통 응답 형식(common/dto/ApiResponse.java) */
@@ -59,26 +60,42 @@ export interface ApiClient extends Omit<
 // - 로컬 개발: 필요시 VITE_API_BASE를 'http://localhost:8080/api'로 지정하세요.
 const apiBase = import.meta.env?.VITE_API_BASE ?? '/api'
 
+// 토큰은 HttpOnly 쿠키에 있어 스크립트가 읽을 수 없다. 브라우저가 요청마다 붙인다(D-03).
 const instance = axios.create({
-  baseURL: apiBase
+  baseURL: apiBase,
+  withCredentials: true
 })
 
-// 2. 요청(Request) 인터셉터
-instance.interceptors.request.use(
-  config => {
-    // 요청을 보내기 전에 로컬 스토리지에서 토큰을 가져옵니다.
-    const token = localStorage.getItem('accessToken')
-    if (token) {
-      // 토큰이 있으면 Authorization 헤더에 추가합니다.
-      config.headers['Authorization'] = `Bearer ${token}`
-    }
-    return config
-  },
-  error => {
-    // 요청 에러가 발생했을 때의 처리
-    return Promise.reject(error)
-  }
-)
+/**
+ * 로그인한 회원 정보를 저장하는 키. 쿠키를 읽을 수 없으므로 이 값이 있으면 로그인한 것으로 보고
+ * 서버에 회원 정보를 다시 묻는다.
+ */
+export const USER_STORAGE_KEY = 'user'
+
+let refreshing: Promise<unknown> | null = null
+
+/** 토큰을 재발급한다. 동시에 401을 받은 요청들은 재발급 한 번을 함께 기다린다 */
+const refreshTokens = () => {
+  const request = () =>
+    axios.post(`${apiBase}/auth/refresh`, null, { withCredentials: true })
+  // 서버는 쓴 refresh 토큰을 폐기한다. 여러 탭이 같은 토큰을 함께 쓰지 않게 차례를 지킨다
+  refreshing ??= (
+    navigator.locks
+      ? navigator.locks.request('auth-refresh', request)
+      : request()
+  ).finally(() => {
+    refreshing = null
+  })
+  return refreshing
+}
+
+const isUnauthorized = (error: unknown) =>
+  (error as AxiosError).response?.status === 401
+
+// 2. 요청 설정: 재발급한 뒤 다시 보낸 요청인지 표시한다
+type RetriableConfig = InternalAxiosRequestConfig & {
+  retriedAfterRefresh?: boolean
+}
 
 // 3. 응답(Response) 인터셉터
 instance.interceptors.response.use(
@@ -90,13 +107,29 @@ instance.interceptors.response.use(
     // 에러 응답이 왔을 때의 처리
     const { response } = error
 
-    // 401 Unauthorized 에러 처리: 토큰을 보낸 요청만 자동 로그아웃한다.
+    // 로그인한 회원의 401: 토큰을 한 번 재발급하고 요청을 다시 보낸다. 재발급할 수 없으면 로그아웃한다.
     // 비로그인 방문자는 보던 화면에 남긴다.
-    if (response?.status === 401 && error.config?.headers.Authorization) {
-      console.error('인증되지 않은 요청입니다. 자동 로그아웃됩니다.')
-      localStorage.removeItem('accessToken')
-      localStorage.removeItem('refreshToken')
-      localStorage.removeItem('user')
+    if (
+      response?.status === 401 &&
+      error.config &&
+      localStorage.getItem(USER_STORAGE_KEY)
+    ) {
+      const config: RetriableConfig = error.config
+      const refreshed =
+        !config.retriedAfterRefresh &&
+        (await refreshTokens().then(
+          () => true,
+          (refreshError: unknown) => {
+            // 네트워크 오류처럼 로그인과 상관없는 실패로는 로그아웃하지 않는다
+            if (!isUnauthorized(refreshError)) throw error
+            return false
+          }
+        ))
+      if (refreshed) {
+        config.retriedAfterRefresh = true
+        return instance(config)
+      }
+      localStorage.removeItem(USER_STORAGE_KEY)
       // 페이지를 새로고침하며 이동하여 모든 상태를 초기화합니다.
       window.location.href = '/login'
       return Promise.reject(error)

@@ -1,8 +1,7 @@
 import api, { type ApiResponse } from '@/shared/api/client'
 
 /**
- * 계정 탈퇴(소프트 삭제). 성공 시 서버가 토큰을 블랙리스트 처리하고,
- * 프런트에서는 추가로 로컬 토큰을 지웁니다.
+ * 계정 탈퇴(소프트 삭제). 성공하면 서버가 로그인 쿠키를 지우고 남은 토큰을 거절한다.
  */
 export const deactivateAccount = async (reason?: string): Promise<unknown> => {
   const payload = reason ? { reason } : {}

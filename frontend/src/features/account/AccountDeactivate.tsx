@@ -63,8 +63,12 @@ export default function AccountDeactivate() {
     } catch {
       // 서버 실패해도 프런트는 반드시 로그아웃 진행
     } finally {
-      await logout()
-      void navigate('/')
+      try {
+        await logout()
+        void navigate('/')
+      } catch {
+        alert('로그아웃 중 문제가 발생했습니다.')
+      }
     }
   }
 

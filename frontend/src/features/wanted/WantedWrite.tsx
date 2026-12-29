@@ -21,16 +21,6 @@ interface WantedForEdit {
   content?: string | null
 }
 
-/** 기존 코드가 사용자 ID를 찾던 JWT 클레임 */
-interface JwtClaims {
-  userId?: string | number
-  id?: string | number
-  user_id?: string | number
-  uid?: string | number
-  sub?: string | number
-  nickname?: string
-}
-
 /** 책 검색 결과 항목. 백엔드 KakaoBookSearchResponseDTO.Document에서 화면이 읽는 필드다 */
 interface RawBook {
   title?: string
@@ -77,63 +67,6 @@ interface WantedForm {
 
 /** 대분류 → 중분류 → 학과 목록 */
 type CategoryMap = Record<string, Record<string, string[]>>
-
-/* =========================
-   헬퍼: userId 보장하기
-   ========================= */
-// JWT payload 파싱
-function parseJwt(token: string): JwtClaims | null {
-  try {
-    const base64Url = token.split('.')[1]
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
-    const json = decodeURIComponent(
-      atob(base64)
-        .split('')
-        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join('')
-    )
-    return JSON.parse(json)
-  } catch {
-    return null
-  }
-}
-
-// localStorage에 userId가 없으면 JWT에서 복구하거나(없으면 프롬프트) 저장
-async function ensureUserId() {
-  let uid = localStorage.getItem('userId')
-  if (uid) return uid
-
-  const token = localStorage.getItem('accessToken')
-  if (token) {
-    const payload = parseJwt(token)
-    if (payload) {
-      uid = String(
-        payload.userId ??
-          payload.id ??
-          payload.user_id ??
-          payload.uid ??
-          payload.sub ??
-          ''
-      )
-      if (uid && uid !== 'undefined' && uid !== 'null') {
-        localStorage.setItem('userId', uid)
-        if (payload.nickname) localStorage.setItem('nickname', payload.nickname)
-        return uid
-      }
-    }
-  }
-
-  // 개발/테스트 편의용(운영 배포 시 제거 권장)
-  const typed = window.prompt(
-    'userId가 없습니다. 테스트용 userId를 입력하세요',
-    '1'
-  )
-  if (typed) {
-    localStorage.setItem('userId', typed)
-    return typed
-  }
-  return null
-}
 
 // 공백 구분된 ISBN에서 우선순위 선택
 const pickIsbn = (raw: string | undefined) => {
@@ -827,12 +760,6 @@ export default function WantedWrite() {
     if (!validateForm()) return
     // 이전 에러 초기화
     setErrors({})
-
-    const userId = await ensureUserId() // ✅ userId 보장
-    if (!userId) {
-      alert(t('wantedWrite.error.loginRequired'))
-      return
-    }
 
     // ✅ 백엔드 규격에 맞게 전송 (원본 한국어 값 사용)
     const topCategory =

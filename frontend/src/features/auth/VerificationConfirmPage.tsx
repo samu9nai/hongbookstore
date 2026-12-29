@@ -7,12 +7,6 @@ import api, { type ApiResponse } from '@/shared/api/client'
 
 type VerificationStatus = 'verifying' | 'success' | 'error'
 
-/** 백엔드 LoginResponseDTO */
-interface LoginTokens {
-  accessToken: string
-  refreshToken: string
-}
-
 const PageContainer = styled.div`
   display: flex;
   flex-direction: column;
@@ -117,7 +111,7 @@ function VerificationConfirmPage() {
     const confirmVerification = async () => {
       try {
         // 우리 백엔드 API (GET /api/users/verify-student/confirm) 호출
-        const response = await api.get<ApiResponse<LoginTokens>>(
+        const response = await api.get<ApiResponse>(
           `/users/verify-student/confirm?token=${token}`
         )
 
@@ -125,11 +119,6 @@ function VerificationConfirmPage() {
         if (response.success) {
           setStatus('success')
           setMessage(response.message)
-
-          // 새 토큰 저장 및 리다이렉트 로직
-          const newTokens = response.data
-          localStorage.setItem('accessToken', newTokens.accessToken)
-          localStorage.setItem('refreshToken', newTokens.refreshToken)
 
           // 2초 후에 마이페이지로 자동 이동
           setTimeout(() => {

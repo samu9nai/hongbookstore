@@ -1,4 +1,4 @@
-import api, { type ApiResponse } from './client'
+import api, { USER_STORAGE_KEY, type ApiResponse } from './client'
 
 /**
  * /my/profile 응답. 서버 DTO의 모든 필드를 확인하지 않았으므로 앱이 읽는 필드만 적고
@@ -23,11 +23,6 @@ type MyInfoResponse = Partial<ApiResponse<MyInfo>> & {
  * 페이지 새로고침이나 마이페이지 접근 시 사용됩니다.
  */
 export const getMyInfo = async (): Promise<MyInfo | undefined> => {
-  const accessToken = localStorage.getItem('accessToken')
-  if (!accessToken) {
-    return Promise.reject(new Error('인증 토큰이 없습니다.'))
-  }
-
   const response = await api.get<MyInfoResponse>('/my/profile')
 
   if (response && response.success) {
@@ -57,28 +52,13 @@ export const deleteAccount = async (): Promise<unknown> => {
 }
 
 /**
- * 로그아웃을 처리
- * 서버에 현재 Token을 보내 블랙리스트 처리를 요청
- * 로컬 스토리지에서 모든 인증 정보를 삭제
+ * 서버가 토큰을 폐기하고 쿠키를 지운다. 쿠키는 스크립트로 지울 수 없으므로
+ * 요청이 실패하면 로그인한 상태로 두고 오류를 던진다.
  */
 export const logout = async (): Promise<void> => {
-  const accessToken = localStorage.getItem('accessToken')
+  await api.post('/auth/logout')
+  localStorage.removeItem(USER_STORAGE_KEY)
 
-  try {
-    // 서버에 로그아웃 요청 시, Authorization 헤더에 Access Token을 보내야 합니다.
-    // (api 인스턴스에 인터셉터가 설정되어 있다면 자동으로 처리됩니다.)
-    if (accessToken) {
-      await api.post('/auth/logout') // 우리 백엔드 API는 헤더의 토큰을 읽음
-    }
-  } catch {
-    // 서버 요청이 실패하더라도 클라이언트의 로그아웃은 진행
-  } finally {
-    // 서버 요청의 성공/실패 여부와 관계없이 로컬 스토리지의 토큰들은 반드시 삭제
-    localStorage.removeItem('accessToken')
-    localStorage.removeItem('refreshToken')
-    localStorage.removeItem('user') // 사용자 정보도 함께 삭제
-
-    // 로그아웃 후 로그인 페이지로 이동시키는 것이 일반적
-    window.location.href = '/login'
-  }
+  // 로그아웃 후 로그인 페이지로 이동시키는 것이 일반적
+  window.location.href = '/login'
 }

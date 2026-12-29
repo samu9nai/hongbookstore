@@ -10,7 +10,6 @@ import Header from '@/shared/layout/Header'
 import i18n from './i18n'
 import Hero from '@/features/home/Hero'
 import Footer from '@/shared/layout/Footer'
-import { Loading } from '@/shared/ui'
 
 import Marketplace from '@/features/marketplace/Marketplace'
 import MyPage from '@/features/account/MyPage'
@@ -46,7 +45,6 @@ import RequireAuth from './RequireAuth'
 import AccountDeactivate from '@/features/account/AccountDeactivate' // ← 추가
 
 function App() {
-  const [isLoading, setIsLoading] = useState(true)
   // 온보딩(임시 false)
   const [onboardingCompleted] = useState(false)
 
@@ -56,34 +54,7 @@ function App() {
     if (savedLang) {
       void i18n.changeLanguage(savedLang)
     }
-
-    // 만료된 토큰 정리
-    try {
-      const token = localStorage.getItem('accessToken')
-      if (token) {
-        const payload = JSON.parse(atob(token.split('.')[1]))
-        const now = Math.floor(Date.now() / 1000)
-        if (payload.exp && payload.exp < now) {
-          localStorage.removeItem('accessToken')
-          localStorage.removeItem('refreshToken')
-          // 토큰 만료 시 로그인 페이지로
-          window.location.href = '/login'
-        }
-      }
-    } catch (e) {
-      console.error('토큰 파싱 에러:', e)
-      localStorage.removeItem('accessToken')
-      localStorage.removeItem('refreshToken')
-      window.location.href = '/login'
-    } finally {
-      // oxlint-disable-next-line react/set-state-in-effect -- 만료된 토큰을 정리한 뒤에 화면을 그린다
-      setIsLoading(false)
-    }
   }, [])
-
-  if (isLoading) {
-    return <Loading fullScreen />
-  }
 
   return (
     <AuthProvider>
