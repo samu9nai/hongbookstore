@@ -16,6 +16,13 @@ const Sidebar = styled.div`
   top: 120px;
   height: fit-content;
   z-index: 2;
+
+  @media (max-width: 768px) {
+    position: static;
+    width: 100%;
+    max-width: none;
+    margin: 72px 0 0; // 고정된 헤더 아래에 둔다
+  }
 `
 
 const SubMenuContainer = styled.div`
@@ -28,6 +35,13 @@ const SubMenuContainer = styled.div`
   box-shadow: var(--shadow);
   border: 1px solid var(--border);
   animation: ${fadeIn} 0.6s ease-out 0.3s backwards;
+
+  @media (max-width: 768px) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
 `
 
 // active는 SidebarMenu가 넘기지 않아 항상 undefined다. 동작을 바꾸지 않으려고 그대로 둔다(FE-15).
@@ -89,6 +103,7 @@ const SubMenuButton = styled.button<{ active?: boolean; $active?: boolean }>`
   @media (max-width: 768px) {
     min-width: auto;
     width: 100%;
+    padding: 0.75rem 0.5rem;
   }
 `
 
@@ -140,11 +155,27 @@ const SidebarMenu = ({ active, onMenuClick }: SidebarMenuProps) => {
   )
 }
 
+/** 사이드 메뉴와 본문을 나란히 둔다. 모바일에서는 메뉴를 본문 위로 옮긴다. */
+export const PageWrapper = styled.div`
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  width: 100%;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+  }
+`
+
 export const MainContent = styled.div`
   flex: 1;
   min-width: 0;
   padding: 4rem 0 2rem 0; // 적절한 상단 패딩 추가
   width: 100%;
+
+  @media (max-width: 768px) {
+    padding-top: 1rem;
+  }
 `
 
 export default SidebarMenu
