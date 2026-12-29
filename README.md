@@ -61,7 +61,7 @@ HongBookStore는 **홍익대학교 학생 전용 중고 교재 거래 및 정보
 ### 시스템 구성
 - Frontend: React 19 + Vite, TypeScript, React Router, styled-components
 - Backend: Spring Boot 4.1 (Java 21), Spring Security, WebSocket(STOMP), JPA, WebFlux(WebClient)
-- Data: MySQL, Redis
+- Data: MySQL, Redis, Flyway
 - Storage: 로컬 파일 시스템(`./uploads`)
 - Monitoring: Spring Boot Actuator
 - Deployment: Docker, GCP Cloud Run, Vercel (원본 프로젝트의 운영 구성이다. 이 저장소는 로컬에서만 실행한다)
@@ -143,7 +143,7 @@ Node 25부터 corepack이 빠졌으므로 `npm install -g corepack`과 `corepack
    ```bash
    docker compose up -d --wait
    ```
-2. 백엔드를 `local` 프로필로 실행합니다. 테이블은 처음 실행할 때 만들어집니다.
+2. 백엔드를 `local` 프로필로 실행합니다. 테이블은 Flyway가 만듭니다.
    ```bash
    cd backend
    SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
@@ -159,6 +159,7 @@ Node 25부터 corepack이 빠졌으므로 `npm install -g corepack`과 `corepack
 - 소셜 로그인, 메일, 책 검색, 지도는 키가 있어야 동작합니다. 필요한 키만 `backend/.env`와 `frontend/.env`에 적으세요. 값을 비워 둔 키는 지우세요. 빈 값이 있으면 백엔드가 시작하지 못할 수 있습니다.
 - `JWT_SECRET_KEY`가 없으면 백엔드를 실행할 때마다 서명 키를 새로 만듭니다. 백엔드를 다시 실행하면 다시 로그인하세요.
 - 3306이나 6379 포트를 이미 쓰고 있으면 1번과 2번 명령 앞에 `MYSQL_PORT=3307 REDIS_PORT=6380`처럼 같은 값을 붙이세요.
+- 백엔드가 `Found non-empty schema(s)` 오류로 시작하지 못하면 Flyway를 넣기 전에 만든 DB가 남아 있는 것입니다. 저장소 루트에서 `docker compose down -v`로 DB 데이터를 지운 뒤 1번부터 다시 실행하세요.
 - 종료하려면 `docker compose down`을 실행합니다. DB 데이터까지 지우려면 `docker compose down -v`를 실행합니다.
 
 ### Docker
@@ -171,6 +172,6 @@ Node 25부터 corepack이 빠졌으므로 `npm install -g corepack`과 `corepack
 - 프록시/리라이트: `frontend/vercel.json`
 
 ### 테스트/품질
-- Backend 테스트: `cd backend && ./gradlew test`
+- Backend 테스트: `cd backend && ./gradlew test` (Docker 필요)
 - Frontend 타입 검사·린트·서식: `pnpm type-check`, `pnpm lint`, `pnpm format:check`
 - Frontend 테스트: `pnpm test:unit --run`, `pnpm test:e2e`
