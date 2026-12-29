@@ -608,7 +608,6 @@
     },
     "apply": "적용",
     "error": {
-      "fetchFailed": "구해요 목록 요청 실패",
       "loadFailed": "구해요 목록 불러오기 실패"
     },
     "loading": "구하고 있는 책을 찾고 있어요."
@@ -650,15 +649,13 @@
       "priceInvalid": "올바른 가격을 입력해주세요",
       "conditionRequired": "상태를 선택해주세요",
       "categoryRequired": "카테고리를 선택해주세요",
-      "contentRequired": "요청 내용을 입력해주세요",
-      "inappropriateContent": "부적절한 표현이 감지되었습니다"
+      "contentRequired": "요청 내용을 입력해주세요"
     },
     "error": {
       "loadDetail": "상세 불러오기 실패",
       "loginRequired": "로그인이 필요합니다.",
       "updateFailed": "수정 중 오류가 발생했습니다.",
       "createFailed": "등록 중 오류가 발생했습니다.",
-      "requestFailed": "요청에 실패했습니다",
       "userIdPrompt": "userId가 없습니다. 테스트용 userId를 입력하세요"
     },
     "success": {
@@ -968,8 +965,6 @@
     "review": "후기",
     "profile": "프로필",
     "reviewKeywordsPlaceholder": "친절함, 시간엄수",
-    "chatRoomError": "채팅방 생성/조회 실패",
-    "chatListError": "채팅방 불러오기 실패",
     "statusRequested": "수락대기",
     "statusReserved": "예약완료",
     "statusCompleted": "거래완료",
@@ -1029,7 +1024,6 @@
     "selectPlaceAndDate": "장소와 날짜를 선택해주세요",
     "reservationRequestSent": "예약 요청을 전송했습니다",
     "reservationFailed": "예약에 실패했습니다",
-    "reservationAcceptFailed": "예약 승인에 실패했습니다",
     "reservationDeclineFailed": "예약 거절에 실패했습니다",
     "reservationCancelFailed": "예약 취소에 실패했습니다",
     "sellerOnly": "판매자만 이용 가능합니다",
@@ -1042,7 +1036,6 @@
     "targetNotFound": "대상을 찾을 수 없습니다",
     "reportError": "신고 오류가 발생했습니다",
     "reportFailed": "신고에 실패했습니다",
-    "weatherError": "날씨 정보를 가져오는데 실패했습니다",
     "invalidChatRoomTitle": "유효하지 않은 채팅방",
     "invalidChatRoomDescription": "이 채팅방은 존재하지 않거나 접근 권한이 없습니다",
     "goToChatList": "채팅 목록으로 돌아가기",
@@ -1079,8 +1072,6 @@
     "sendReservationRequest": "예약 요청 전송",
     "reportSubmittedTitle": "신고가 전송되었습니다. 채팅방에서 나가겠습니까?",
     "bestDay": "가장 좋은 날: {{date}}, 강수확률 {{percent}}%",
-    "reservationFetchFailed": "예약 조회에 실패했습니다",
-    "reservationSaveFailed": "예약 저장에 실패했습니다",
     "notSelectedYet": "선택된 위치가 없습니다.",
     "selectLine": "노선 선택",
     "selectLineFirst": "노선을 먼저 고르세요.",
@@ -1098,8 +1089,6 @@
     "ratingLabel": "평가(1~5)",
     "keywordsLabel": "키워드(쉼표 구분, 선택)",
     "transactionCompleteFailed": "거래 완료 처리 실패",
-    "postStatusUpdateFailed": "게시글 상태 변경 실패",
-    "postFetchFailed": "게시글 조회 실패",
     "completeTransactionButPostUpdateFailed": "거래 완료는 처리됐지만, 게시글 상태 업데이트에 실패했습니다. (구매자 ID 필요)"
   },
   "mypage": {
