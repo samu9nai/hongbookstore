@@ -68,6 +68,10 @@ dependencies {
     // MySQL DB
     runtimeOnly("com.mysql:mysql-connector-j:26.10.0")
 
+    // DB 마이그레이션
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    runtimeOnly("org.flywaydb:flyway-mysql")
+
     // Redis DB
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
 
