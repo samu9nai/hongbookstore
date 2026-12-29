@@ -22,8 +22,8 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import axios, { type AxiosError } from 'axios'
-import type { ApiResponse } from '@/shared/api/client'
+import type { AxiosError } from 'axios'
+import api, { type ApiResponse } from '@/shared/api/client'
 import {
   getUserPeerReviews,
   getUserPeerSummary,
@@ -1001,12 +1001,6 @@ const SchoolRow = styled.div`
   gap: 0.4rem;
 `
 
-// 인증 토큰을 가져오는 헬퍼 함수
-const getAuthHeader = () => {
-  const token = localStorage.getItem('accessToken')
-  return token ? { Authorization: `Bearer ${token}` } : {}
-}
-
 // 작성자 표시: 탈퇴회원# 패턴 또는 백엔드 플래그(authorDeactivated) 감지
 const getDisplayAuthor = (
   author: string | null,
@@ -1080,13 +1074,11 @@ const MyPage = () => {
     pendingNameRef.current = next
 
     try {
-      const res = await axios.patch<ApiResponse<MyProfile>>(
-        '/api/my/profile',
-        { username: next },
-        { headers: getAuthHeader() }
-      )
-      if (res?.data?.success) {
-        const updated = res.data.data
+      const res = await api.patch<ApiResponse<MyProfile>>('/my/profile', {
+        username: next
+      })
+      if (res?.success) {
+        const updated = res.data
         setProfile(updated)
         setProfileName(updated.username)
         // 로컬 사용자 정보도 동기화 (헤더/채팅 등에서 참조)
@@ -1102,7 +1094,7 @@ const MyPage = () => {
           updateUser?.({ username: updated.username })
         } catch {}
       } else {
-        alert(res?.data?.message || t('mypage.nicknameChangeFailed'))
+        alert(res?.message || t('mypage.nicknameChangeFailed'))
         setProfileName(current)
       }
     } catch (e) {
@@ -1147,14 +1139,9 @@ const MyPage = () => {
     // 페이지가 로드될 때마다 항상 최신 정보를 가져오도록 setLoading(true) 추가
     setLoading(true)
     try {
-      const response = await axios.get<ApiResponse<MyProfile>>(
-        '/api/my/profile',
-        {
-          headers: getAuthHeader()
-        }
-      )
-      if (response.data.success) {
-        const userProfile = response.data.data
+      const response = await api.get<ApiResponse<MyProfile>>('/my/profile')
+      if (response.success) {
+        const userProfile = response.data
         setProfile(userProfile)
         setProfileName(userProfile.username) // 닉네임 수정용 상태에도 반영
         if (userProfile.univEmail) {
@@ -1182,10 +1169,8 @@ const MyPage = () => {
   const fetchRecent = useCallback(async () => {
     setRecentLoading(true)
     try {
-      const res = await axios.get<RecentPost[]>('/api/posts/recent?limit=10', {
-        headers: getAuthHeader()
-      })
-      setRecentPosts(res.data || [])
+      const recent = await api.get<RecentPost[]>('/posts/recent?limit=10')
+      setRecentPosts(recent || [])
     } catch {
       setRecentPosts([])
     } finally {
@@ -1213,13 +1198,9 @@ const MyPage = () => {
       setRatingLoading(true)
       setRatingError('')
       try {
-        const res = await axios.get<ReviewAggregateSummary>(
-          `/api/reviews/summary/users/${uid}`,
-          {
-            headers: getAuthHeader()
-          }
+        setRatingSummary(
+          await api.get<ReviewAggregateSummary>(`/reviews/summary/users/${uid}`)
         )
-        setRatingSummary(res.data)
       } catch (e) {
         setRatingError(
           (e as AxiosError<ApiResponse>).response?.data?.message ||
@@ -1318,10 +1299,8 @@ const MyPage = () => {
     try {
       const form = new FormData()
       form.append('image', file)
-      const res = await axios.post<string>('/api/my/profile-image', form, {
-        headers: { ...getAuthHeader(), 'Content-Type': 'multipart/form-data' }
-      })
-      const newUrl = res.data // 백엔드가 String URL을 반환
+      // 백엔드가 String URL을 반환
+      const newUrl = await api.post<string>('/my/profile-image', form)
       // prev가 null이면 기존 코드처럼 profileImageUrl만 있는 객체가 된다
       setProfile(prev => ({ ...prev, profileImageUrl: newUrl }) as MyProfile)
       setProfileImage(newUrl)
@@ -1369,11 +1348,7 @@ const MyPage = () => {
     }
 
     try {
-      await axios.post(
-        '/api/my/verification/request-code',
-        { univEmail },
-        { headers: getAuthHeader() }
-      )
+      await api.post('/my/verification/request-code', { univEmail })
       setVerificationMessage({
         type: 'info',
         text: t('mypage.verificationEmailSent', { email: univEmail })
