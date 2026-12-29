@@ -15,6 +15,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -61,7 +62,7 @@ class FlywayMigrationTest {
 
     private boolean signUp(String username, CyclicBarrier barrier) throws Exception {
         User user = User.builder().email(EMAIL).username(username).role(UserRole.STUDENT).build();
-        barrier.await();
+        barrier.await(10, TimeUnit.SECONDS);
         try {
             userRepository.saveAndFlush(user);
             return true;
