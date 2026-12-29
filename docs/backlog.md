@@ -125,6 +125,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | UX-04 | P2 | 대기 | 알림과 확인에 브라우저 기본 창을 쓴다(`alert` 95곳, `confirm` 7곳). 완료 조건: ① 입력 오류는 입력 칸 옆에, 그 밖의 결과는 공용 알림으로 보여 준다 ② 확인 창은 공용 `Modal`을 쓰고, 초점 이동과 Escape 닫기를 지원한다 ③ `src`에 `alert`와 `confirm` 호출이 없다 | `frontend/src/shared/ui/Modal.tsx`, `frontend/src/features/chat/ChatRoom.tsx`, `frontend/src/features/marketplace/PostWrite.tsx` | #112 (소스 확인) |
 | UX-05 | P2 | 대기 | 디자인 값과 부품이 화면마다 다르다. 색상 값이 241가지이고 `ModalOverlay`를 9번 따로 정의했다. 공용 `Modal`은 마이페이지만 쓴다. `--border`, `--text`, `--transition`처럼 정의하지 않은 CSS 변수도 쓴다. 완료 조건: ① 색상은 Tailwind 테마에 정의한 값만 쓴다 ② 버튼·입력·모달은 `shared/ui`의 부품을 쓴다 ③ 정의하지 않은 CSS 변수가 없다 ④ `styled-components` 의존성이 없다. FE-06과 함께 기능 폴더 단위 PR로 나누고, 시작한 폴더는 끝까지 옮긴다(D-13) | `frontend/src/app/GlobalStyles.ts`, `frontend/src/shared/ui/` | #112 (소스 확인) |
 | UX-06 | P3 | 대기 | 모바일(390px) 판매글 상세에서 제목 옆 '신고하기' 버튼의 글자가 한 글자씩 세로로 꺾인다. 완료 조건: 390px에서 버튼 글자가 한 줄로 보인다 | `frontend/src/features/marketplace/PostDetail.tsx:473` | #124 (실행 확인) |
+| UX-07 | P3 | 대기 | 모바일(390px) 나의 책방을 영어로 볼 때 넓은 글꼴을 쓰면 화면이 가로로 넘친다(Verdana 405px, Arial Black 399px). 기본 글꼴에서는 4개 언어 모두 넘치지 않는다. 탭 목록과 '받은 거래 후기'의 새로고침·이전·다음 버튼이 줄지 않는다. 완료 조건: 영어와 Verdana에서 문서 전체 폭이 390px다 | `frontend/src/features/marketplace/MyBookstore.tsx:131`, `:1213` | [PR #126 리뷰](reviews/2026-12-29-gemini-pr126.md) (실행 확인) |
 
 ## 백엔드·운영 (BE, OPS)
 

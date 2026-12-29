@@ -30,3 +30,4 @@
 | [2026-12-29-gemini-pr119.md](2026-12-29-gemini-pr119.md) | Gemini | PR #119(주소를 설정한 경우에만 유해 표현 검사 실행하기, MOD-07) | 동의. 병합 차단 결함 없음. P3 보완 1건(로컬 `backend/.env` 존재 시 `ToxicFilterOptInTest` 격리) | 없음 |
 | [2026-12-29-gemini-pr121.md](2026-12-29-gemini-pr121.md) | Gemini | PR #121(Flyway와 실제 MySQL 테스트 도입, OPS-01·OPS-13) | 동의. 병합 차단 결함 없음. P3 참고 3건(`@MySqlTest` 확장 시 컨테이너 수명, `CyclicBarrier` 타임아웃, `dialect` 경고·시간대) | 없음 |
 | [2026-12-29-gemini-pr123.md](2026-12-29-gemini-pr123.md) | Gemini | PR #123(긴 판매글 본문과 채팅 메시지를 저장할 수 있게 수정, BE-15) | 동의. 병합 차단 결함 없음. P3 보완 1건(`GlobalExceptionHandler` `cause` 체인 탐색), 참고 1건(중복 오류 HTTP 경로 테스트) | 없음 |
+| [2026-12-29-gemini-pr126.md](2026-12-29-gemini-pr126.md) | Gemini | PR #126(모바일 본문 폭과 잘못된 책 상태 표시 수정, UX-01·UX-02) | 동의. 병합 차단 결함 없음. P3 참고 2건(`Wanted` 필터 행 `minmax(0, 1fr)`, 비한국어 `MyBookstore` 탭 폭) | 없음 |
