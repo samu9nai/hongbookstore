@@ -1,7 +1,6 @@
 package com.hongik.books;
 
 import com.hongik.books.auth.dto.LoginUserDTO;
-import com.hongik.books.common.exception.GlobalExceptionHandler;
 import com.hongik.books.domain.book.repository.BookRepository;
 import com.hongik.books.domain.chat.domain.ChatMessage;
 import com.hongik.books.domain.chat.domain.ChatRoom;
@@ -9,6 +8,7 @@ import com.hongik.books.domain.chat.repository.ChatMessageRepository;
 import com.hongik.books.domain.chat.repository.ChatRoomRepository;
 import com.hongik.books.domain.post.domain.SalePost;
 import com.hongik.books.domain.post.repository.SalePostRepository;
+import com.hongik.books.domain.report.repository.ReportRepository;
 import com.hongik.books.domain.user.domain.User;
 import com.hongik.books.domain.user.domain.UserRole;
 import com.hongik.books.domain.user.repository.UserRepository;
@@ -16,7 +16,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -29,7 +28,6 @@ import org.springframework.web.context.WebApplicationContext;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -41,14 +39,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @MySqlTest
 class TextLengthTest {
 
-    private static final String DUPLICATE_MESSAGE = "이미 사용 중인 값입니다. 입력한 값을 다시 확인해 주세요.";
-
     @Autowired WebApplicationContext context;
     @Autowired UserRepository userRepository;
     @Autowired BookRepository bookRepository;
     @Autowired SalePostRepository salePostRepository;
     @Autowired ChatRoomRepository chatRoomRepository;
     @Autowired ChatMessageRepository chatMessageRepository;
+    @Autowired ReportRepository reportRepository;
 
     MockMvc mvc;
     User seller;
@@ -61,6 +58,7 @@ class TextLengthTest {
 
     @AfterEach
     void 저장한_데이터를_지운다() {
+        reportRepository.deleteAll();
         chatMessageRepository.deleteAll();
         chatRoomRepository.deleteAll();
         salePostRepository.deleteAll();
@@ -103,13 +101,16 @@ class TextLengthTest {
     }
 
     @Test
-    void 중복된_값은_이미_사용_중이라고_안내한다() {
-        var duplicate = catchThrowableOfType(DataIntegrityViolationException.class, () -> saveUser("seller"));
+    void 중복된_값은_이미_사용_중이라고_안내한다() throws Exception {
+        // 같은 판매글을 두 번 신고하면 유일성 제약을 어긴다
+        String report = "{\"type\":\"SALE_POST\",\"targetId\":%d,\"reason\":\"SPAM\"}".formatted(createPost("본문").getId());
+        mvc.perform(post("/api/reports").with(login(seller)).contentType(MediaType.APPLICATION_JSON).content(report))
+                .andExpect(status().isCreated());
 
-        var response = new GlobalExceptionHandler().handleDataIntegrity(duplicate);
-
-        assertThat(response.getStatusCode().value()).isEqualTo(400);
-        assertThat(response.getBody().message()).isEqualTo(DUPLICATE_MESSAGE);
+        mvc.perform(post("/api/reports").with(login(seller)).contentType(MediaType.APPLICATION_JSON).content(report))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("이미 사용 중인 값입니다. 입력한 값을 다시 확인해 주세요."));
     }
 
     private User saveUser(String name) {
