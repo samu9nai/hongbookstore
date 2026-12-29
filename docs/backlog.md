@@ -20,15 +20,14 @@
 
 ## 다음 작업 순서 (제안)
 
-1. **UX-01, UX-02**: 모바일 레이아웃과 잘못된 책 상태 표시를 고친다. 범위가 작고 사용자에게 바로 보인다.
-2. **FE-03**: API 호출을 공통 클라이언트로 통일한다. 401 재발급을 한 곳에서 처리하려면 SEC-06보다 먼저 끝내야 한다.
-3. **SEC-06, FE-05**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03). 채팅 연결의 인증이 바뀌므로 채팅 라이브러리도 이때 바꾼다. 알림 구독 코드를 함께 고치므로 FE-32를 같이 또는 바로 다음에 정리한다. 회원 ID 입력 창(FE-33)도 함께 지운다.
-4. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
-5. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. 동시 요청은 `@MySqlTest`로 재현한다. D-01, D-02 결정이 필요하다.
-6. **UX-03, UX-04**: 접근성과 오류 화면을 고치고 알림·확인 창을 통일한다.
-7. **UX-05, FE-06, FE-35**: 큰 화면을 나누면서 스타일을 Tailwind로 옮기고, 서버 데이터를 TanStack Query로 관리한다(D-13).
-8. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
-9. **FE-34**: 책 표지 보정과 ISBN 인식을 실험한다(D-15). 그 뒤에 Next.js 도입을 다시 정한다(D-14).
+1. **FE-03**: API 호출을 공통 클라이언트로 통일한다. 401 재발급을 한 곳에서 처리하려면 SEC-06보다 먼저 끝내야 한다.
+2. **SEC-06, FE-05**: 토큰을 HttpOnly 쿠키로 옮기고 재발급 API를 만든다(D-03). 채팅 연결의 인증이 바뀌므로 채팅 라이브러리도 이때 바꾼다. 알림 구독 코드를 함께 고치므로 FE-32를 같이 또는 바로 다음에 정리한다. 회원 ID 입력 창(FE-33)도 함께 지운다.
+3. **SEC-08**: 소셜 계정을 provider와 providerId로 구분한다.
+4. **TXN-01 ~ TXN-03**: 예약과 판매글 상태를 서버에서 함께 바꾼다. 동시 요청은 `@MySqlTest`로 재현한다. D-01, D-02 결정이 필요하다.
+5. **UX-03, UX-04**: 접근성과 오류 화면을 고치고 알림·확인 창을 통일한다.
+6. **UX-05, FE-06, FE-35**: 큰 화면을 나누면서 스타일을 Tailwind로 옮기고, 서버 데이터를 TanStack Query로 관리한다(D-13).
+7. **MOD-05 → MOD-06**: 모델 평가 자료를 모으고 D-05를 정한 뒤 toxic-filter를 개편한다.
+8. **FE-34**: 책 표지 보정과 ISBN 인식을 실험한다(D-15). 그 뒤에 Next.js 도입을 다시 정한다(D-14).
 
 ## 보안 (SEC)
 
@@ -75,7 +74,7 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | FE-08 | P3 | 대기 | Vite+(`vp`)로 옮길지 검토한다. 지금 쓰는 Vite·Vitest·oxlint·tsgolint가 Vite+에 들어 있어 `vp migrate`로 옮길 수 있다. oxfmt 1.0과 Vite+ 안정화 이후에 판단한다 | `frontend/` | D-H |
 | FE-12 | P3 | 대기 | `getOrCreateChatRoom`이 실제 API 대신 가짜 응답(`chat_<bookId>_<시각>`)을 돌려준다. `ChatList`의 `?bookId=` 처리가 이 값으로 존재하지 않는 채팅방으로 이동한다. 지금은 이 주소를 만드는 링크가 없다 | `frontend/src/features/chat/api/chat.ts:7`, `frontend/src/features/chat/ChatList.tsx:676` | #44 |
 | FE-13 | P3 | 대기 | 쓰이지 않는 코드와 어긋난 props가 남아 있다. 목록은 [FE-13 상세](#fe-13-상세)에 있다. TS 전환(FE-11)에서 동작 변경과 섞지 않으려고 그대로 옮겼다 | [FE-13 상세](#fe-13-상세) | #44, #46, #52, #60, #62, #64, #66 |
-| FE-15 | P3 | 대기 | 사이드 메뉴가 현재 메뉴를 강조하지 않는다. `SubMenuButton`의 배경·글자색·테두리는 `active`를 읽지만 `SidebarMenu`는 `$active`만 넘겨서 그림자만 바뀐다 | `frontend/src/shared/layout/SidebarMenu.tsx:34` | #52 (소스 확인) |
+| FE-15 | P3 | 대기 | 사이드 메뉴가 현재 메뉴를 강조하지 않는다. `SubMenuButton`의 배경·글자색·테두리는 `active`를 읽지만 `SidebarMenu`는 `$active`만 넘겨서 그림자만 바뀐다 | `frontend/src/shared/layout/SidebarMenu.tsx:48` | #52 (소스 확인) |
 | FE-16 | P3 | 대기 | 장소 상세에서 카테고리에 장소를 담아도 선택한 카테고리 목록이 바로 갱신되지 않는다. `PlaceDetailModal`은 선택 상자 값(문자열)을 넘기고 `Map`의 `selectedUserCategoryId`는 숫자라 `handleAddPlaceToCategory`의 비교가 항상 거짓이다. #58에서 TS로 옮기며 이 비교에 `@ts-expect-error`를 달았다 | `frontend/src/features/map/Map.tsx:562`, `frontend/src/features/map/PlaceDetailModal.tsx` | #52 (소스 확인) |
 | FE-17 | P3 | 대기 | 장소 상세의 길찾기 탭이 `naver.maps.LatLngBounds`를 인자 없이 만든 뒤 `extend`한다. `@types/navermaps`는 두 꼭짓점을 요구해서 `@ts-expect-error`로 두었다. 실제 지도에서 출발지·도착지에 맞게 화면이 잡히는지 확인해야 한다. 인자 없는 생성이 실패하면 경로 그리기는 `catch`가 삼키고, 위치 맞춤은 `setTimeout` 안이라 잡히지 않은 오류가 난다 | `frontend/src/features/map/PlaceDetailModal.tsx:891`, `:972` | #52 (위험 추론) |
 | FE-21 | P3 | 대기 | 사용자 프로필의 이름 찾기가 `GET /api/users/{userId}` 응답을 사용자 객체로 읽는다. 백엔드는 `ApiResponse`로 감싸 보내므로 이름을 찾지 못하고, 판매글이 있는 사용자만 판매글 목록의 `sellerNickname`으로 이름을 얻는다. 이전 화면이 이름을 넘기지 않으면 판매글이 없는 사용자는 `사용자 #<id>`로 보인다 | `frontend/src/features/account/UserProfile.tsx:155`, `domain/user/controller/UserController.java:35` | #60 (소스 확인) |
@@ -122,11 +121,10 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 
 | ID | 우선 | 상태 | 문제 | 위치 | 출처 |
 |---|---|---|---|---|---|
-| UX-01 | P2 | 대기 | 모바일에서 사이드 메뉴가 화면 폭의 절반을 차지해 본문이 좁아진다. 거래 게시판, 구해요 목록·상세, 나의 책방, 채팅 목록의 제목과 버튼 글자가 세로로 꺾이거나 잘린다. 완료 조건: ① 390px에서 다섯 화면의 본문이 화면 폭을 쓴다 ② 모바일에서도 사이드 메뉴의 네 화면으로 이동할 수 있다 ③ e2e가 모바일 크기를 검사한다. FE-15와 같은 파일을 고친다 | `frontend/src/shared/layout/SidebarMenu.tsx:11` | #112 (실행 확인) |
-| UX-02 | P1 | 대기 | 판매글 상세가 '전체 책 상태'를 할인율로 정한다. 30% 이하는 상, 50% 이하는 중, 그보다 크면 하다. 판매자의 다른 책 목록은 할인율이 없으면 0으로 계산해 "상"이 된다. 완료 조건: ① 할인율로 계산한 등급이 두 곳에서 사라진다 ② 판매자가 고른 필기·찢김·물 얼룩 상태는 그대로 보인다(D-10) | `frontend/src/features/marketplace/PostDetail.tsx:864`, `:1304`, `:1605` | #112 (실행 확인, 다른 책 목록은 소스 확인) |
 | UX-03 | P2 | 대기 | 접근성과 오류 화면이 부족하다. ① axe 검사에서 화면 12개 모두 이름 없는 버튼, 이름 없는 선택 상자, 낮은 글자 대비가 나왔다 ② 문서 언어가 `en`이다 ③ `role="dialog"`를 쓰는 모달이 없고 Escape로 닫는 코드가 없다 ④ 렌더링 오류를 잡는 `ErrorBoundary`가 없어 화면이 비어 버린다. 완료 조건: ① 화면 12개에서 axe의 WCAG A·AA 위반이 0건이다 ② 문서 언어가 선택한 언어와 같다 ③ 렌더링 오류가 나면 안내와 다시 시도할 방법을 보여 준다. 모달은 UX-04의 공용 모달에서 고친다 | `frontend/index.html:2`, `frontend/src/shared/layout/Header.tsx`, `frontend/src/app/App.tsx` | #112 (실행 확인, ③은 소스 확인) |
 | UX-04 | P2 | 대기 | 알림과 확인에 브라우저 기본 창을 쓴다(`alert` 95곳, `confirm` 7곳). 완료 조건: ① 입력 오류는 입력 칸 옆에, 그 밖의 결과는 공용 알림으로 보여 준다 ② 확인 창은 공용 `Modal`을 쓰고, 초점 이동과 Escape 닫기를 지원한다 ③ `src`에 `alert`와 `confirm` 호출이 없다 | `frontend/src/shared/ui/Modal.tsx`, `frontend/src/features/chat/ChatRoom.tsx`, `frontend/src/features/marketplace/PostWrite.tsx` | #112 (소스 확인) |
 | UX-05 | P2 | 대기 | 디자인 값과 부품이 화면마다 다르다. 색상 값이 241가지이고 `ModalOverlay`를 9번 따로 정의했다. 공용 `Modal`은 마이페이지만 쓴다. `--border`, `--text`, `--transition`처럼 정의하지 않은 CSS 변수도 쓴다. 완료 조건: ① 색상은 Tailwind 테마에 정의한 값만 쓴다 ② 버튼·입력·모달은 `shared/ui`의 부품을 쓴다 ③ 정의하지 않은 CSS 변수가 없다 ④ `styled-components` 의존성이 없다. FE-06과 함께 기능 폴더 단위 PR로 나누고, 시작한 폴더는 끝까지 옮긴다(D-13) | `frontend/src/app/GlobalStyles.ts`, `frontend/src/shared/ui/` | #112 (소스 확인) |
+| UX-06 | P3 | 대기 | 모바일(390px) 판매글 상세에서 제목 옆 '신고하기' 버튼의 글자가 한 글자씩 세로로 꺾인다. 완료 조건: 390px에서 버튼 글자가 한 줄로 보인다 | `frontend/src/features/marketplace/PostDetail.tsx:473` | #124 (실행 확인) |
 
 ## 백엔드·운영 (BE, OPS)
 
@@ -187,6 +185,8 @@ MOD-03 ~ MOD-05는 지금 [toxic-filter](https://github.com/HongikBookStore/toxi
 | FE-18 | #53 | `MapPlace`의 `category`·`description` 타입에 null을 더했다 | [PR #53 리뷰](reviews/2026-10-09-codex-pr51-pr53.md) (소스·타입 검사 확인) |
 | FE-19 | #55 | 프론트엔드 `src`를 `app`·`features`·`shared` 세 층으로 옮겼다(D-P) | 사용자 요청 |
 | FE-20 | #55 | auth 화면이 `app/i18n`을 가져와 D-P의 의존 방향을 어기던 import를 지웠다 | [PR #55 리뷰](reviews/2026-10-10-codex-pr55.md) (소스 확인) |
+| UX-01 | #126 | 768px 이하에서 사이드 메뉴를 본문 위의 2×2 메뉴로 옮겼다. 390px에서 다섯 화면의 본문 폭이 158px에서 390px로 늘었다. 다섯 화면이 따로 정의하던 `PageWrapper`를 `SidebarMenu.tsx`로 모았다 | `e2e/mobile-layout.spec.ts` (#124) |
+| UX-02 | #126 | 판매글 상세와 판매자의 다른 책 목록에서 할인율로 계산한 등급을 지웠다. 판매자가 고른 필기·찢김·물 얼룩 상태와 가격 할인율은 그대로 보여 준다(D-10) | `e2e/post-detail.spec.ts` (#125) |
 | BE-05 | #78 | 인증 거절 테스트의 `Location` 단언이 다른 경로·origin도 통과시키던 문제를 두 표기만 정확히 허용하도록 고쳤다 | [PR #78 리뷰](reviews/2026-10-22-codex-pr78.md) (실행 확인) |
 | BE-15 | #123 | 판매글 본문과 채팅 메시지의 컬럼을 `tinytext`에서 `text`로 늘렸다(`V2`). 한글 86자부터 실패하던 본문을 입력 제한 5,000자까지 저장한다. 중복이 아닌 저장 오류를 "이미 사용 중인 값"으로 안내하지 않는다 | `TextLengthTest` (#122) |
 | OPS-04 | #14 | 활성 CI를 만들었다 | C, H-07 |
