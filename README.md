@@ -61,7 +61,7 @@ HongBookStore는 **홍익대학교 학생 전용 중고 교재 거래 및 정보
 ### 시스템 구성
 - Frontend: React 19 + Vite, TypeScript, React Router, styled-components
 - Backend: Spring Boot 4.1 (Java 21), Spring Security, WebSocket(STOMP), JPA, WebFlux(WebClient)
-- Data: MySQL, Redis
+- Data: MySQL, Redis, Flyway
 - Storage: 로컬 파일 시스템(`./uploads`)
 - Monitoring: Spring Boot Actuator
 - Deployment: Docker, GCP Cloud Run, Vercel (원본 프로젝트의 운영 구성이다. 이 저장소는 로컬에서만 실행한다)
@@ -121,7 +121,8 @@ ALLOWED_ORIGINS=http://localhost:5173
 PORT=8080
 MANAGEMENT_PORT=8080
 
-# Toxic Filter (옵션)
+# Toxic Filter (옵션. 검사 서버 주소를 적은 경우에만 글과 채팅을 그 서버로 보내 검사한다)
+TOXIC_FILTER_BASE_URL=
 TOXIC_FILTER_API_KEY=
 ```
 
@@ -135,13 +136,31 @@ VITE_NAVER_MAP_CLIENT_SECRET=
 ```
 
 ### 로컬 실행
-**Backend**
-1. `cd backend`
-2. `./gradlew bootRun`
+외부 서비스 키와 `.env` 없이 로그인, 글쓰기, 채팅을 실행할 수 있습니다. Docker, JDK 21, Node 26.12.1, pnpm 12.10.0이 필요합니다.
+Node 25부터 corepack이 빠졌으므로 `npm install -g corepack`과 `corepack enable pnpm`을 먼저 실행하세요.
 
-**Frontend** (Node 26.12.1, pnpm 12.8.1. Node 25부터 corepack이 빠졌으므로 `npm install -g corepack`과 `corepack enable pnpm`을 먼저 실행한 뒤 저장소 루트에서 실행)
-1. `pnpm install`
-2. `pnpm dev`
+1. 저장소 루트에서 MySQL과 Redis를 실행합니다.
+   ```bash
+   docker compose up -d --wait
+   ```
+2. 백엔드를 `local` 프로필로 실행합니다. 테이블은 Flyway가 만듭니다.
+   ```bash
+   cd backend
+   SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
+   ```
+3. 새 터미널을 열어 저장소 루트에서 프론트엔드를 실행합니다.
+   ```bash
+   pnpm install
+   pnpm dev
+   ```
+4. <http://localhost:5173/login>에서 `판매자로 로그인(개발용)`이나 `구매자로 로그인(개발용)`을 누릅니다. 채팅은 일반 창과 시크릿 창에서 한 명씩 로그인해 확인합니다.
+
+- 개발용 로그인은 비밀번호를 확인하지 않습니다. 백엔드는 `local` 프로필에서만 이 API를 만들고, `prod`를 함께 켜면 만들지 않습니다.
+- 소셜 로그인, 메일, 책 검색, 지도는 키가 있어야 동작합니다. 필요한 키만 `backend/.env`와 `frontend/.env`에 적으세요. 값을 비워 둔 키는 지우세요. 빈 값이 있으면 백엔드가 시작하지 못할 수 있습니다.
+- `JWT_SECRET_KEY`가 없으면 백엔드를 실행할 때마다 서명 키를 새로 만듭니다. 백엔드를 다시 실행하면 다시 로그인하세요.
+- 3306이나 6379 포트를 이미 쓰고 있으면 1번과 2번 명령 앞에 `MYSQL_PORT=3307 REDIS_PORT=6380`처럼 같은 값을 붙이세요.
+- 백엔드가 `Found non-empty schema(s)` 오류로 시작하지 못하면 Flyway를 넣기 전에 만든 DB가 남아 있는 것입니다. 저장소 루트에서 `docker compose down -v`로 DB 데이터를 지운 뒤 1번부터 다시 실행하세요.
+- 종료하려면 `docker compose down`을 실행합니다. DB 데이터까지 지우려면 `docker compose down -v`를 실행합니다.
 
 ### Docker
 1. `docker build -t hongbookstore backend`
@@ -153,6 +172,6 @@ VITE_NAVER_MAP_CLIENT_SECRET=
 - 프록시/리라이트: `frontend/vercel.json`
 
 ### 테스트/품질
-- Backend 테스트: `cd backend && ./gradlew test`
+- Backend 테스트: `cd backend && ./gradlew test` (Docker 필요)
 - Frontend 타입 검사·린트·서식: `pnpm type-check`, `pnpm lint`, `pnpm format:check`
 - Frontend 테스트: `pnpm test:unit --run`, `pnpm test:e2e`

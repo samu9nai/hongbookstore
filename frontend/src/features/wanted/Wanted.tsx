@@ -4,9 +4,11 @@ import { LucidePlus, LucideSearch } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import SidebarMenu, {
   MainContent,
+  PageWrapper,
   type SidebarMenuKey
 } from '@/shared/layout/SidebarMenu'
 import { useNavigate } from 'react-router-dom'
+import api from '@/shared/api/client'
 import {
   Grid,
   Card,
@@ -41,6 +43,12 @@ interface WantedFilterOverrides {
   department?: string
   sort?: string
 }
+
+/** 서버는 Spring Page를 보낸다. 나머지는 예전 코드가 대비하던 모양이다 */
+type WantedListPayload =
+  | WantedSummary[]
+  | { content?: WantedSummary[]; data?: { content?: WantedSummary[] } }
+  | null
 
 const WantedContainer = styled.div`
   width: 100%;
@@ -112,6 +120,7 @@ const SearchForm = styled.form`
 
 const SearchInput = styled.input`
   flex: 1;
+  min-width: 0;
   padding: 12px 20px;
   border: 1px solid #ddd;
   border-radius: 25px;
@@ -153,13 +162,6 @@ const NoWanted = styled.div`
   text-align: center;
   padding: 60px 20px;
   color: #666;
-`
-
-const PageWrapper = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  width: 100%;
 `
 
 const ClickableCard = styled.div`
@@ -208,39 +210,27 @@ const Wanted = () => {
   const fetchWanted = async (overrides: WantedFilterOverrides = {}) => {
     setLoading(true)
     try {
-      const qs = new URLSearchParams()
       const keyword = (overrides.keyword ?? searchTerm).trim()
       const cat = overrides.category ?? category
       const dept = overrides.department ?? department
       const s = overrides.sort ?? sort
 
-      if (keyword) qs.set('keyword', keyword)
-      if (cat) qs.set('category', cat)
-      if (dept && cat === '전공') qs.set('department', dept)
-      if (s) qs.set('sort', s)
-      qs.set('page', '0')
-      qs.set('size', '12')
+      const payload = await api.get<WantedListPayload>('/wanted', {
+        // undefined인 조건은 주소에 넣지 않는다
+        params: {
+          keyword: keyword || undefined,
+          category: cat || undefined,
+          department: (cat === '전공' && dept) || undefined,
+          sort: s || undefined,
+          page: 0,
+          size: 12
+        }
+      })
 
-      const res = await fetch(`/api/wanted?${qs.toString()}`)
-      const contentType = res.headers.get('content-type') || ''
-      const isJson = contentType.includes('application/json')
-
-      if (!res.ok) {
-        const errTxt = isJson
-          ? JSON.stringify(await res.json()).slice(0, 500)
-          : (await res.text()).slice(0, 500)
-        throw new Error(
-          `${t('wanted.error.fetchFailed')} (${res.status}) ${errTxt}`
-        )
-      }
-
-      const payload = isJson ? await res.json() : null
-
-      // 서버는 Spring Page를 보낸다. 나머지는 예전 코드가 대비하던 모양이다
       let list: WantedSummary[] = []
-      if (payload?.data?.content) list = payload.data.content
+      if (Array.isArray(payload)) list = payload
+      else if (payload?.data?.content) list = payload.data.content
       else if (payload?.content) list = payload.content
-      else if (Array.isArray(payload)) list = payload
 
       setWantedPosts(Array.isArray(list) ? list : [])
     } catch {

@@ -95,7 +95,7 @@ class NotificationStreamAuthTest {
 
     @Test
     void 서명이_없는_토큰은_거절한다() throws Exception {
-        String unsigned = Jwts.builder().subject(user.getId().toString()).compact();
+        String unsigned = Jwts.builder().subject(user.getId().toString()).claim("type", "access").compact();
 
         assertRejected(unsigned);
     }
@@ -142,6 +142,7 @@ class NotificationStreamAuthTest {
     private String token(String key, Instant expiration) {
         return Jwts.builder()
                 .subject(user.getId().toString())
+                .claim("type", "access")
                 .expiration(Date.from(expiration))
                 .signWith(Keys.hmacShaKeyFor(key.getBytes(StandardCharsets.UTF_8)))
                 .compact();

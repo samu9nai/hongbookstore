@@ -126,8 +126,6 @@
     "review": "レビュー",
     "profile": "プロフィール",
     "reviewKeywordsPlaceholder": "親切、時間厳守",
-    "chatRoomError": "チャットルームの作成/取得に失敗しました",
-    "chatListError": "チャットルームの読み込みに失敗しました",
     "statusRequested": "承認待ち",
     "statusReserved": "予約完了",
     "statusCompleted": "取引完了",
@@ -187,7 +185,6 @@
     "selectPlaceAndDate": "場所と日時を選択してください",
     "reservationRequestSent": "予約リクエストを送信しました",
     "reservationFailed": "予約に失敗しました",
-    "reservationAcceptFailed": "予約承認に失敗しました",
     "reservationDeclineFailed": "予約拒否に失敗しました",
     "reservationCancelFailed": "予約キャンセルに失敗しました",
     "sellerOnly": "売り手のみ利用可能です",
@@ -200,7 +197,6 @@
     "targetNotFound": "対象が見つかりません",
     "reportError": "報告エラーが発生しました",
     "reportFailed": "報告に失敗しました",
-    "weatherError": "天気情報の取得に失敗しました",
     "invalidChatRoomTitle": "無効なチャットルーム",
     "invalidChatRoomDescription": "このチャットルームは存在しないか、アクセス権限がありません",
     "goToChatList": "チャット一覧に戻る",
@@ -237,8 +233,6 @@
     "sendReservationRequest": "予約リクエスト送信",
     "reportSubmittedTitle": "報告が送信されました。チャットルームから出ますか？",
     "bestDay": "最も良い日: {{date}}, 降水確率 {{percent}}%",
-    "reservationFetchFailed": "予約の取得に失敗しました",
-    "reservationSaveFailed": "予約の保存に失敗しました",
     "notSelectedYet": "選択した場所はありません。",
     "selectLine": "路線の選択",
     "selectLineFirst": "路線を先に選んでください。",
@@ -255,8 +249,6 @@
     "ratingLabel": "評価(1~5)",
     "keywordsLabel": "キーワード(カンマ区切り、任意)",
     "transactionCompleteFailed": "取引の完了に失敗しました",
-    "postStatusUpdateFailed": "投稿ステータスの更新に失敗しました",
-    "postFetchFailed": "投稿の取得に失敗しました",
     "completeTransactionButPostUpdateFailed": "取引は完了しましたが、投稿ステータスの更新に失敗しました。（購入者IDが必要です）"
   },
   "mypage": {
@@ -790,18 +782,12 @@
     },
     "bookCondition": {
       "title": "本の状態",
-      "overallCondition": "📊 全体の本の状態",
       "noteCondition": "書き込み状態",
       "tearCondition": "破れ程度",
       "waterCondition": "水濡れ程度",
       "excellent": "上",
       "good": "中",
-      "fair": "下",
-      "description": {
-        "excellent": "{{rate}}%割引に基づく全体状態評価です。本は良好な状態です。",
-        "good": "{{rate}}%割引に基づく全体状態評価です。本は普通の状態です。",
-        "fair": "{{rate}}%割引に基づく全体状態評価です。本に一部損傷があります。"
-      }
+      "fair": "下"
     },
     "seller": {
       "title": "販売者情報",
@@ -876,7 +862,6 @@
     },
     "apply": "適用",
     "error": {
-      "fetchFailed": "探し物リストの取得に失敗しました",
       "loadFailed": "探し物リストの読み込みに失敗しました"
     },
     "loading": "求めている本を探しています。"
@@ -918,15 +903,13 @@
       "priceInvalid": "正しい価格を入力してください",
       "conditionRequired": "状態を選択してください",
       "categoryRequired": "カテゴリを選択してください",
-      "contentRequired": "リクエスト内容を入力してください",
-      "inappropriateContent": "不適切な表現が検出されました"
+      "contentRequired": "リクエスト内容を入力してください"
     },
     "error": {
       "loadDetail": "詳細の読み込みに失敗しました",
       "loginRequired": "ログインが必要です（userIdが見つかりません）",
       "updateFailed": "更新中にエラーが発生しました。",
       "createFailed": "作成中にエラーが発生しました。",
-      "requestFailed": "リクエストに失敗しました",
       "userIdPrompt": "userIdがありません。テスト用のuserIdを入力してください"
     },
     "success": {

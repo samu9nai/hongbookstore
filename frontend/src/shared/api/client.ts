@@ -90,15 +90,16 @@ instance.interceptors.response.use(
     // 에러 응답이 왔을 때의 처리
     const { response } = error
 
-    // 401 Unauthorized 에러 처리: 자동 로그아웃
-    if (response && response.status === 401) {
+    // 401 Unauthorized 에러 처리: 토큰을 보낸 요청만 자동 로그아웃한다.
+    // 비로그인 방문자는 보던 화면에 남긴다.
+    if (response?.status === 401 && error.config?.headers.Authorization) {
       console.error('인증되지 않은 요청입니다. 자동 로그아웃됩니다.')
       localStorage.removeItem('accessToken')
       localStorage.removeItem('refreshToken')
+      localStorage.removeItem('user')
       // 페이지를 새로고침하며 이동하여 모든 상태를 초기화합니다.
       window.location.href = '/login'
-      // 추가적인 에러 처리를 막기 위해 여기서 Promise를 reject 합니다.
-      return Promise.reject(new Error('Unauthorized'))
+      return Promise.reject(error)
     }
 
     // 400 + 모더레이션 에러 표준 처리

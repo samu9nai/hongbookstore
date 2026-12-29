@@ -25,3 +25,10 @@
 | [2026-12-22-gemini-pr102.md](2026-12-22-gemini-pr102.md) | Gemini | PR #102(실시간 채팅의 연결 인증과 방 참가자 검사, SEC-04) | 동의. 병합 차단 결함 없음. P3 참고 2건(`salePostId` 위조 테스트 입력값, `accessor == null` 방어) | 없음 |
 | [2026-12-22-gemini-pr105.md](2026-12-22-gemini-pr105.md) | Gemini | PR #105(소셜 로그인 쿠키의 Java 역직렬화 제거, SEC-05) | 동의. 병합 차단 결함 없음. P3 보완 1건(`registration_id` 누락 쿠키 미처리 예외), 참고 1건(`encode` null 방어) | 없음 |
 | [2026-12-22-gemini-pr106.md](2026-12-22-gemini-pr106.md) | Gemini | PR #106(허용 출처를 `ALLOWED_ORIGINS` 설정으로 제한, SEC-09) | 동의. 병합 차단 결함 및 보완 사항 없음 | 없음 |
+| [2026-12-29-gemini-pr111.md](2026-12-29-gemini-pr111.md) | Gemini | PR #111(refresh 토큰으로 일반 API를 호출할 수 없게 토큰 종류를 구분, SEC-07) | 동의. 병합 차단 결함 없음. P3 보완 1건(로그아웃 API 테스트 공백), 문서 참고 2건(`BE-12`·`MOD-07`), 백로그 선행 관계 의견(`BE-13 → BE-11·BE-12`) | 없음 |
+| [2026-12-29-gemini-pr115.md](2026-12-29-gemini-pr115.md) | Gemini | PR #115(외부 키 없이 로컬에서 전체 서비스 실행하기, OPS-12) | 동의. 병합 차단 결함 없음. P3 보완 1건(`docs/backlog.md`의 `OPS-12` 완료 이동), 참고 2건(`application.yml` 회귀 방어 범위, `compose.yaml` healthcheck 경고) | 없음 |
+| [2026-12-29-gemini-pr119.md](2026-12-29-gemini-pr119.md) | Gemini | PR #119(주소를 설정한 경우에만 유해 표현 검사 실행하기, MOD-07) | 동의. 병합 차단 결함 없음. P3 보완 1건(로컬 `backend/.env` 존재 시 `ToxicFilterOptInTest` 격리) | 없음 |
+| [2026-12-29-gemini-pr121.md](2026-12-29-gemini-pr121.md) | Gemini | PR #121(Flyway와 실제 MySQL 테스트 도입, OPS-01·OPS-13) | 동의. 병합 차단 결함 없음. P3 참고 3건(`@MySqlTest` 확장 시 컨테이너 수명, `CyclicBarrier` 타임아웃, `dialect` 경고·시간대) | 없음 |
+| [2026-12-29-gemini-pr123.md](2026-12-29-gemini-pr123.md) | Gemini | PR #123(긴 판매글 본문과 채팅 메시지를 저장할 수 있게 수정, BE-15) | 동의. 병합 차단 결함 없음. P3 보완 1건(`GlobalExceptionHandler` `cause` 체인 탐색), 참고 1건(중복 오류 HTTP 경로 테스트) | 없음 |
+| [2026-12-29-gemini-pr126.md](2026-12-29-gemini-pr126.md) | Gemini | PR #126(모바일 본문 폭과 잘못된 책 상태 표시 수정, UX-01·UX-02) | 동의. 병합 차단 결함 없음. P3 참고 2건(`Wanted` 필터 행 `minmax(0, 1fr)`, 비한국어 `MyBookstore` 탭 폭) | 없음 |
+| [2026-12-29-gemini-pr128.md](2026-12-29-gemini-pr128.md) | Gemini | PR #128(API 호출을 공통 클라이언트로 통일, FE-03) | 동의. 병합 차단 결함 없음. P3 참고 3건(401 시 `user` 정리·동기 `alert`, `SEC-06` 쿠키 전환 시 401 판정 조건, 린트 가드 범위) | 없음 |

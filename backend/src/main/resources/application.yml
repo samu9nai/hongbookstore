@@ -3,6 +3,8 @@ spring:
     name: HongBookStore
   profiles:
     default: dev
+    group:
+      local: dev # local은 dev 설정에 아래 로컬 기본값을 더한다
   config:
     import: optional:file:.env[.properties]
   jackson:
@@ -186,9 +188,8 @@ weather:
 ### Toxic Filter ###
 moderation:
   toxic-filter:
-    enabled: true
-    base-url: https://toxic-filter-534256318130.us-west1.run.app
-    # api-key: ${TOXIC_FILTER_API_KEY:}  # toxic-filter 서버에 API_KEY가 설정된 경우
+    base-url: ${TOXIC_FILTER_BASE_URL:} # 주소가 있을 때만 검사한다. 없으면 어디로도 요청하지 않는다(D-08)
+    api-key: ${TOXIC_FILTER_API_KEY:}   # toxic-filter 서버에 API_KEY가 설정된 경우
     # blockLevel: CERTAIN    # NONE | CERTAIN | AMBIGUOUS
   policy:
     salePost:
@@ -213,7 +214,7 @@ spring:
       on-profile: dev
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate # 테이블은 Flyway가 만든다. 엔티티와 다르면 시작에 실패한다
     show-sql: true
     properties:
       hibernate:
@@ -245,3 +246,49 @@ logging:
     org.springframework.security: info
     org.hibernate.SQL: info
     org.hibernate.type.descriptor.sql: warn
+
+---
+# 외부 키와 .env 없이 로컬에서 실행한다(OPS-12). MySQL·Redis는 저장소 루트의 compose.yaml로 띄운다.
+# local-unset은 키가 없다는 표시다. 해당 외부 기능(소셜 로그인, 메일, 책 검색)은 동작하지 않는다.
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:hongbookstore}?useSSL=false&serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USERNAME:hongik}
+    password: ${MYSQL_PASSWORD:hongik}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  mail:
+    username: ${MAIL_USERNAME:local-unset}
+    password: ${MAIL_PASSWORD:local-unset}
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:local-unset}
+            client-secret: ${GOOGLE_CLIENT_SECRET:local-unset}
+          naver:
+            client-id: ${NAVER_CLIENT_ID:local-unset}
+            client-secret: ${NAVER_CLIENT_SECRET:local-unset}
+          kakao:
+            client-id: ${KAKAO_CLIENT_ID:local-unset}
+            client-secret: ${KAKAO_CLIENT_SECRET:local-unset}
+
+jwt:
+  # 값이 없으면 실행할 때마다 새로 만든다. 서버를 다시 켜면 다시 로그인해야 한다
+  secret: ${JWT_SECRET_KEY:${random.value}${random.value}}
+
+kakao:
+  api:
+    book:
+      rest-api-key: ${KAKAO_API_REST_KEY:local-unset}
+
+management:
+  health:
+    mail:
+      enabled: false # 메일 계정이 없어도 상태 확인이 실패하지 않게 한다

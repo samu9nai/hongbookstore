@@ -105,7 +105,7 @@ PR 제목은 Issue와 같은 `[Type] 한글 설명` 형식으로 쓴다. 본문�
 
 ### Frontend
 
-저장소 루트에서 실행한다. Node 26.12.1(`.node-version`)과 pnpm 12.8.1이 필요하다. Node 25부터 corepack이 Node에 들어 있지 않다. `npm install -g corepack`으로 설치한 뒤 `corepack enable pnpm`을 실행한다.
+저장소 루트에서 실행한다. Node 26.12.1(`.node-version`)과 pnpm 12.10.0이 필요하다. Node 25부터 corepack이 Node에 들어 있지 않다. `npm install -g corepack`으로 설치한 뒤 `corepack enable pnpm`을 실행한다.
 
 ```shell
 pnpm install
@@ -124,6 +124,8 @@ pnpm test:e2e
 ```
 
 ### Backend
+
+MySQL 테스트가 컨테이너를 띄우므로 Docker를 먼저 켠다.
 
 ```shell
 cd backend
@@ -172,5 +174,5 @@ PR을 열거나 `main`에 push하면 [CI](./.github/workflows/ci.yml)가 아래 
 - 토큰, 비밀번호, OAuth secret, DB 접속정보, 개인 식별정보를 코드·로그·문서에 남기지 않는다.
 - 백엔드 비밀값은 `backend/.env`에 두고 커밋하지 않는다.
 - 브라우저에 전달되는 `VITE_*` 환경 변수에는 공개해도 되는 값만 쓴다.
-- 인증 토큰 저장 위치는 아직 정하지 않았다(D-03). 새 코드에서 토큰 저장 방식을 바꾸지 않는다.
+- 인증 토큰은 HttpOnly 쿠키에 저장하기로 정했다(D-03). 전환(SEC-06)이 끝나기 전까지 현재 코드는 `localStorage`를 쓴다. 다른 작업에서 토큰 저장 방식을 바꾸지 않는다.
 - 새 코드는 [AGENTS.md의 보안 불변식](./AGENTS.md#보안-불변식)을 지킨다.

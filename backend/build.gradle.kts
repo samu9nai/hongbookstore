@@ -68,6 +68,10 @@ dependencies {
     // MySQL DB
     runtimeOnly("com.mysql:mysql-connector-j:26.10.0")
 
+    // DB 마이그레이션
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    runtimeOnly("org.flywaydb:flyway-mysql")
+
     // Redis DB
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
 
@@ -79,6 +83,8 @@ dependencies {
     annotationProcessor("org.projectlombok:lombok")
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("com.h2database:h2")
+    testImplementation("org.springframework.boot:spring-boot-testcontainers")
+    testImplementation("org.testcontainers:testcontainers-mysql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testCompileOnly("org.projectlombok:lombok")
     testAnnotationProcessor("org.projectlombok:lombok")

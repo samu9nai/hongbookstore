@@ -5,9 +5,21 @@ import { LucideArrowLeft, LucideBook, LucideSearch } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { useNavigate, useParams } from 'react-router-dom'
-import axios from 'axios'
+import api, { type ModerationError } from '@/shared/api/client'
 import WarningModal from '@/shared/layout/WarningModal'
 import { useWriting } from '@/shared/contexts/WritingContext'
+
+/** 수정 화면이 채우는 필드. 백엔드 WantedDetailResponseDto의 일부다 */
+interface WantedForEdit {
+  title?: string | null
+  isbn?: string | null
+  author?: string | null
+  condition?: string | null
+  price?: number | null
+  category?: string | null
+  department?: string | null
+  content?: string | null
+}
 
 /** 기존 코드가 사용자 ID를 찾던 JWT 클레임 */
 interface JwtClaims {
@@ -121,12 +133,6 @@ async function ensureUserId() {
     return typed
   }
   return null
-}
-
-// 인증 헤더
-const getAuthHeader = () => {
-  const token = localStorage.getItem('accessToken')
-  return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
 // 공백 구분된 ISBN에서 우선순위 선택
@@ -601,11 +607,10 @@ export default function WantedWrite() {
     if (!isEdit) return
     void (async () => {
       try {
-        const res = await fetch(`/api/wanted/${id}`)
-        if (!res.ok) throw new Error(t('wantedWrite.error.loadDetail'))
-        const ct = res.headers.get('content-type') || ''
-        const json = ct.includes('application/json') ? await res.json() : null
-        const detail = json?.data || json || {}
+        const json = await api.get<
+          (WantedForEdit & { data?: WantedForEdit }) | null
+        >(`/wanted/${id}`)
+        const detail: WantedForEdit = json?.data || json || {}
 
         // 카테고리 역매핑
         let mainCategory = detail.category || ''
@@ -725,11 +730,10 @@ export default function WantedWrite() {
     }
     setSearchLoading(true)
     try {
-      const res = await axios.get<BookSearchResponse>('/api/search/books', {
-        params: { query: searchQuery.trim() },
-        headers: getAuthHeader()
+      const data = await api.get<BookSearchResponse>('/search/books', {
+        params: { query: searchQuery.trim() }
       })
-      const results = toBookArray(res?.data).map(normalizeBook)
+      const results = toBookArray(data).map(normalizeBook)
       setSearchResults(results)
       if (results.length === 0) alert(t('wantedWrite.search.noResults'))
     } catch {
@@ -824,7 +828,6 @@ export default function WantedWrite() {
     // 이전 에러 초기화
     setErrors({})
 
-    const token = localStorage.getItem('accessToken')
     const userId = await ensureUserId() // ✅ userId 보장
     if (!userId) {
       alert(t('wantedWrite.error.loginRequired'))
@@ -861,55 +864,8 @@ export default function WantedWrite() {
 
     try {
       setSubmitting(true)
-      const url = isEdit ? `/api/wanted/${id}` : '/api/wanted'
-      const method = isEdit ? 'PUT' : 'POST'
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      })
-
-      if (!res.ok) {
-        const ct = res.headers.get('content-type') || ''
-        if (ct.includes('application/json')) {
-          const json = await res.json().catch(() => null)
-          const success = json?.success
-          const message = json?.message || ''
-          const data = json?.data || null // ModerationErrorDTO 가능
-          if (res.status === 400 && success === false && data && data.field) {
-            const lvl = data.predictionLevel
-              ? ` (${data.predictionLevel}${
-                  typeof data.malicious === 'number'
-                    ? `, ${Math.round(data.malicious * 100)}%`
-                    : ''
-                })`
-              : ''
-            const fieldMsg =
-              (message || t('wantedWrite.validation.inappropriateContent')) +
-              lvl
-            setErrors(prev => ({ ...prev, [data.field]: fieldMsg }))
-            // 해당 필드로 포커스 이동(가능한 경우)
-            const el = document.querySelector<HTMLElement>(
-              `[name="${data.field}"]`
-            )
-            if (el && typeof el.focus === 'function') el.focus()
-            return // 모더레이션 에러는 알림창 없이 필드 에러로 처리
-          }
-          // 그 외 JSON 에러 메시지
-          throw new Error(message || t('wantedWrite.error.requestFailed'))
-        } else {
-          await res.text()
-          throw new Error(t('wantedWrite.error.requestFailed'))
-        }
-      }
-
-      if (!isEdit) {
-        await res.json().catch(() => ({}))
-      }
+      if (isEdit) await api.put(`/wanted/${id}`, payload)
+      else await api.post('/wanted', payload)
 
       stopWriting()
       setUnsavedChanges(false)
@@ -920,7 +876,22 @@ export default function WantedWrite() {
           : t('wantedWrite.success.create')
       )
       void navigate(isEdit ? `/wanted/${id}` : '/wanted', { replace: false })
-    } catch {
+    } catch (e) {
+      const err = e as ModerationError
+      if (err.isModeration) {
+        const lvl = err.predictionLevel
+          ? ` (${err.predictionLevel}${
+              typeof err.malicious === 'number'
+                ? `, ${Math.round(err.malicious * 100)}%`
+                : ''
+            })`
+          : ''
+        setErrors(prev => ({ ...prev, [err.field!]: err.message + lvl }))
+        // 해당 필드로 포커스 이동(가능한 경우)
+        const el = document.querySelector<HTMLElement>(`[name="${err.field}"]`)
+        if (el && typeof el.focus === 'function') el.focus()
+        return // 모더레이션 에러는 알림창 없이 필드 에러로 처리
+      }
       // 이미 필드 에러로 처리된 경우(alert 생략) → errors에 메시지가 들어감
       if (!Object.values(errors).some(Boolean)) {
         alert(

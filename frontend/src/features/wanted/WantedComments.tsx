@@ -3,6 +3,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import styled from 'styled-components'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
+import type { AxiosError } from 'axios'
+import api, {
+  type ApiResponse,
+  type ModerationError
+} from '@/shared/api/client'
 import { LucideClock, LucideReply, LucideTrash, LucideUser } from 'lucide-react'
 import { displayMaskedName } from '@/shared/lib/nameMask'
 
@@ -29,6 +34,7 @@ const EditorRow = styled.div`
 
 const Textarea = styled.textarea`
   flex: 1;
+  min-width: 0;
   min-height: 90px;
   resize: vertical;
   border: 1px solid #e5e7eb;
@@ -186,65 +192,15 @@ type CommentListJson =
       comments?: RawComment[]
     }
 
-/** 작성 응답. 유해 표현이 감지되면 400과 함께 data에 판정 결과를 담는다 */
-interface CommentWriteJson {
-  success?: boolean
-  message?: string
-  data?: {
-    field?: string
-    predictionLevel?: string
-    malicious?: number
-  }
-}
-
 /* ----------------------------- helpers ----------------------------- */
-// 토큰 정규화
-function normalizeBearer(raw: string) {
-  if (!raw) return ''
-  let t = String(raw).trim()
-  if (t.startsWith('"') && t.endsWith('"')) t = t.slice(1, -1) // JSON 저장 흔적 제거
-  if (t.toLowerCase().startsWith('bearer ')) t = t.slice(7)
-  return t
-}
-
-function getXsrfTokenFromCookie() {
-  const m = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)
-  return m ? m[1] : null
-}
-function xsrfHeader(): Record<string, string> {
-  const v = getXsrfTokenFromCookie()
-  return v ? { 'X-XSRF-TOKEN': v } : {}
-}
-
-// GET: 최소 헤더 + 쿠키 포함(세션 로그인 지원)
-function publicInit(): RequestInit {
-  return { headers: { Accept: 'application/json' }, credentials: 'include' }
-}
-
-// POST/DELETE: ASCII 헤더 + 쿠키 포함
-function authInit(bodyObj?: { content: string }) {
-  const tokenRaw = localStorage.getItem('accessToken') || ''
-  const token = normalizeBearer(tokenRaw)
-
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...xsrfHeader()
-  }
-
-  const init: RequestInit = {
-    method: bodyObj ? 'POST' : 'DELETE',
-    headers,
-    credentials: 'include' // ✅ 세션 쿠키 동봉
-  }
-  if (bodyObj) init.body = JSON.stringify(bodyObj)
-  return init
-}
-
-function toJsonSafely<T>(res: Response): Promise<T | null> {
-  const ct = res.headers.get('content-type') || ''
-  if (ct.includes('application/json')) return res.json()
-  return Promise.resolve(null)
+/** 유해 표현으로 막힌 요청이면 입력 칸 아래에 보여 줄 문구를 만든다 */
+function moderationMessage(e: unknown): string | null {
+  const err = e as ModerationError
+  if (!err.isModeration) return null
+  const lvl = err.predictionLevel
+    ? ` (${err.predictionLevel}${typeof err.malicious === 'number' ? `, ${Math.round(err.malicious * 100)}%` : ''})`
+    : ''
+  return err.message + lvl
 }
 
 // 다양한 응답 모양 방어
@@ -394,10 +350,9 @@ export default function WantedComments({ wantedId }: WantedCommentsProps) {
   const fetchList = useCallback(async () => {
     setLoading(true)
     try {
-      // ✅ GET도 쿠키 포함(세션 로그인이면 목록에 권한 플래그 내려올 수 있음)
-      const res = await fetch(`/api/wanted/${wantedId}/comments`, publicInit())
-      if (!res.ok) throw new Error(`목록 실패 (${res.status})`)
-      const json = await toJsonSafely<CommentListJson>(res)
+      const json = await api.get<CommentListJson | null>(
+        `/wanted/${wantedId}/comments`
+      )
       setList(normalizeApiData(json))
     } catch (e) {
       console.error('[comments:list]', e)
@@ -412,40 +367,22 @@ export default function WantedComments({ wantedId }: WantedCommentsProps) {
     void fetchList()
   }, [fetchList])
 
+  // 서버가 이유를 보내면 그 문구를, 아니면 기본 문구를 쓴다
+  const errorMessage = (e: unknown, key: string) =>
+    (e as AxiosError<ApiResponse>).response?.data?.message || t(key)
+
   async function submitRoot() {
     const body = { content: text.trim() }
     if (!body.content) return
     try {
       setTextError('')
-      const res = await fetch(
-        `/api/wanted/${wantedId}/comments`,
-        authInit(body)
-      )
-      const json = await toJsonSafely<CommentWriteJson>(res)
-      if (!res.ok) {
-        if (
-          res.status === 400 &&
-          json?.success === false &&
-          json?.data?.field
-        ) {
-          const d = json.data
-          const lvl = d.predictionLevel
-            ? ` (${d.predictionLevel}${typeof d.malicious === 'number' ? `, ${Math.round(d.malicious * 100)}%` : ''})`
-            : ''
-          setTextError(
-            (json.message || '부적절한 표현이 감지되었습니다.') + lvl
-          )
-          return
-        }
-        throw new Error(
-          json?.message ||
-            t('wantedComments.error.createFailed', { status: res.status })
-        )
-      }
+      await api.post(`/wanted/${wantedId}/comments`, body)
       setText('')
       await fetchList()
     } catch (e) {
-      alert((e as Error).message || t('wantedComments.error.createFailed'))
+      const moderation = moderationMessage(e)
+      if (moderation) setTextError(moderation)
+      else alert(errorMessage(e, 'wantedComments.error.createFailed'))
     }
   }
 
@@ -454,57 +391,25 @@ export default function WantedComments({ wantedId }: WantedCommentsProps) {
     if (!body.content) return
     try {
       setReplyError('')
-      const res = await fetch(
-        `/api/wanted/${wantedId}/comments/${parentId}/replies`,
-        authInit(body)
-      )
-      const json = await toJsonSafely<CommentWriteJson>(res)
-      if (!res.ok) {
-        if (
-          res.status === 400 &&
-          json?.success === false &&
-          json?.data?.field
-        ) {
-          const d = json.data
-          const lvl = d.predictionLevel
-            ? ` (${d.predictionLevel}${typeof d.malicious === 'number' ? `, ${Math.round(d.malicious * 100)}%` : ''})`
-            : ''
-          setReplyError(
-            (json.message || '부적절한 표현이 감지되었습니다.') + lvl
-          )
-          return
-        }
-        throw new Error(
-          json?.message ||
-            t('wantedComments.error.replyFailed', { status: res.status })
-        )
-      }
+      await api.post(`/wanted/${wantedId}/comments/${parentId}/replies`, body)
       setReplyFor(null)
       setReplyText('')
       await fetchList()
     } catch (e) {
-      alert((e as Error).message || t('wantedComments.error.replyFailed'))
+      const moderation = moderationMessage(e)
+      if (moderation) setReplyError(moderation)
+      else alert(errorMessage(e, 'wantedComments.error.replyFailed'))
     }
   }
 
   async function remove(commentId: CommentKey) {
     if (!window.confirm(t('wantedComments.confirmDelete'))) return
     try {
-      const res = await fetch(
-        `/api/wanted/${wantedId}/comments/${commentId}`,
-        authInit()
-      )
-      if (!res.ok && res.status !== 204) {
-        const json = await toJsonSafely<CommentWriteJson>(res)
-        throw new Error(
-          json?.message ||
-            t('wantedComments.error.deleteFailed', { status: res.status })
-        )
-      }
+      await api.delete(`/wanted/${wantedId}/comments/${commentId}`)
       await fetchList()
     } catch (e) {
       console.error(e)
-      alert((e as Error).message || t('wantedComments.error.deleteFailed'))
+      alert(errorMessage(e, 'wantedComments.error.deleteFailed'))
     }
   }
 

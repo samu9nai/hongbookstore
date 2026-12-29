@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react'
 import { useSearchParams, Link, useNavigate } from 'react-router-dom'
-import axios, { type AxiosError } from 'axios'
+import type { AxiosError } from 'axios'
 import styled, { keyframes } from 'styled-components'
 import { LucideCircleCheck, LucideCircleX } from 'lucide-react'
-import type { ApiResponse } from '@/shared/api/client'
+import api, { type ApiResponse } from '@/shared/api/client'
 
 type VerificationStatus = 'verifying' | 'success' | 'error'
 
@@ -117,17 +117,17 @@ function VerificationConfirmPage() {
     const confirmVerification = async () => {
       try {
         // 우리 백엔드 API (GET /api/users/verify-student/confirm) 호출
-        const response = await axios.get<ApiResponse<LoginTokens>>(
-          `/api/users/verify-student/confirm?token=${token}`
+        const response = await api.get<ApiResponse<LoginTokens>>(
+          `/users/verify-student/confirm?token=${token}`
         )
 
         // 백엔드 응답에 따라 상태와 메시지를 업데이트
-        if (response.data.success) {
+        if (response.success) {
           setStatus('success')
-          setMessage(response.data.message)
+          setMessage(response.message)
 
           // 새 토큰 저장 및 리다이렉트 로직
-          const newTokens = response.data.data
+          const newTokens = response.data
           localStorage.setItem('accessToken', newTokens.accessToken)
           localStorage.setItem('refreshToken', newTokens.refreshToken)
 
@@ -138,7 +138,7 @@ function VerificationConfirmPage() {
         } else {
           setStatus('error')
           setMessage(
-            response.data.message || '알 수 없는 오류로 인증에 실패했습니다.'
+            response.message || '알 수 없는 오류로 인증에 실패했습니다.'
           )
         }
       } catch (err) {

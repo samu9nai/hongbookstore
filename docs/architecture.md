@@ -55,7 +55,7 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 - 의존 방향은 `app → features → shared`다. `shared`는 `features`·`app`을, 기능끼리는 서로를 import하지 않는다.
 - 같은 층(`app`, 같은 기능, `shared`) 안은 상대 경로로, 층을 넘으면 `@/` 별칭(`@/shared/ui`)으로 import한다.
 - 둘 이상의 기능이 쓰게 된 코드는 `shared`로 옮긴다.
-- API 호출은 `shared/api/client.ts`의 axios 인스턴스, `api/` 폴더의 함수, 화면 안의 직접 `fetch`가 섞여 있다.
+- API 호출은 모두 `shared/api/client.ts`의 `api`로 한다. `api`는 토큰을 헤더에 넣고, 응답 본문을 바로 돌려준다. 토큰을 보낸 요청이 401을 받으면 토큰과 저장된 회원 정보를 지우고 로그인 화면으로 보낸다. `features`에서 `axios`나 `fetch`를 직접 쓰면 린트 오류가 난다.
 - 인증 상태는 `shared/contexts/AuthContext.tsx`가 관리한다. 토큰은 `localStorage`의 `accessToken`, `refreshToken`에 있다.
 - 다국어 문구는 `app/locales/{ko,en,ja,zh}/translation.json`에 있다.
 - 스타일은 styled-components를 쓴다.
@@ -68,11 +68,11 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 2. 백엔드는 인가 요청을 JSON으로 쿠키(`oauth2_auth_request`)에 저장하고 provider로 보낸다.
 3. 콜백에서 `CustomOAuth2UserService`가 **이메일로** 회원을 찾거나 새로 만든다.
 4. `OAuth2LoginSuccessHandler`가 access·refresh 토큰을 만들어 `{FRONTEND_BASE_URL}/oauth/callback?accessToken=…&refreshToken=…`로 보낸다.
-5. 이후 요청은 `Authorization: Bearer` 헤더로 인증한다. `JwtAuthFilter`가 매 요청마다 회원을 DB에서 읽는다.
+5. 이후 요청은 `Authorization: Bearer` 헤더로 인증한다. `JwtAuthFilter`가 매 요청마다 회원을 DB에서 읽는다. 토큰의 `type` 클레임이 `access`일 때만 인증한다.
 
 권한은 `USER`(가입) → `STUDENT`(홍익대 메일 인증 완료) → `ADMIN` 순이다. 글쓰기 대부분은 `STUDENT` 이상이 필요하다.
 
-알려진 결함: SEC-06, SEC-07, SEC-08.
+알려진 결함: SEC-06, SEC-08.
 
 ### 채팅과 거래 예약
 
@@ -87,7 +87,7 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 ### 유해 표현 검사
 
 1. 게시·댓글·채팅·리뷰 저장 전에 `ModerationService.checkOrThrow`가 필드별 정책을 적용한다 (`application.yml`의 `moderation.policy`).
-2. `ToxicFilterClient`가 toxic-filter의 `POST /predict`를 부른다. 제한 시간은 70초다.
+2. `TOXIC_FILTER_BASE_URL`을 설정한 경우에만 `ToxicFilterClient`가 그 서버의 `POST /predict`를 부른다(D-08). 제한 시간은 70초다. 주소가 없으면 검사하지 않고 허용한다.
 3. 호출이 실패하면 **허용**(fail-open)으로 처리한다.
 
 알려진 결함: MOD-01 ~ MOD-05.
@@ -106,4 +106,17 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 
 - 백엔드: `backend/Dockerfile`로 이미지를 만들어 Cloud Run에 배포한다. 설정은 `deploy/cloudrun/`에 있다. 요청 제한 시간 60초, 최대 인스턴스 1개.
 - 프론트: Vercel. `vercel.json`이 `/api/*`를 Cloud Run 주소로 rewrite한다. `api/[...path].js` 서버리스 프록시도 함께 있다.
-- 스키마 마이그레이션 도구는 없다. 개발 프로필은 `ddl-auto: update`, 기본값은 `none`이다.
+
+## DB 스키마
+
+서버가 켜질 때 Flyway가 `backend/src/main/resources/db/migration`의 SQL을 번호 순서대로 적용한다(D-12).
+
+- 엔티티의 테이블 구조를 바꾸면 다음 번호의 파일(`V2__설명.sql`)을 추가한다. `main`에 병합한 파일은 고치지 않는다. Flyway가 내용이 바뀐 파일을 발견하면 서버가 켜지지 않는다.
+- `dev`와 `local` 프로필은 `ddl-auto: validate`라서 테이블이나 컬럼 형식이 엔티티와 다르면 서버가 켜지지 않는다. 인덱스와 제약은 검사하지 않는다. 기본값은 `none`이다.
+- `test` 프로필은 Flyway를 끄고 H2에 엔티티로 테이블을 만든다. 마이그레이션, 잠금, 유일성 제약은 `@MySqlTest`를 붙인 테스트로 실제 MySQL에서 확인한다.
+
+## 로컬 실행
+
+`compose.yaml`이 MySQL과 Redis를 띄우고, `local` 프로필이 `dev` 설정에 로컬 기본값을 더한다. 외부 키와 `.env`가 필요 없다.
+`LocalLoginController`는 이 프로필에서만 테스트 회원의 로그인 API를 만든다(D-11). 토큰은 소셜 로그인과 같은 `OAuth2LoginSuccessHandler`가 넘긴다.
+실행 순서는 [README](../README.md#로컬-실행)에 있다.

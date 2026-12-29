@@ -121,8 +121,6 @@
     "review": "Review",
     "profile": "Profile",
     "reviewKeywordsPlaceholder": "Kindness, Punctuality",
-    "chatRoomError": "Failed to create/retrieve chat room",
-    "chatListError": "Failed to load chat rooms",
     "statusRequested": "Awaiting Approval",
     "statusReserved": "Reserved",
     "statusCompleted": "Transaction Completed",
@@ -182,7 +180,6 @@
     "selectPlaceAndDate": "Please select place and date",
     "reservationRequestSent": "Reservation request sent",
     "reservationFailed": "Reservation failed",
-    "reservationAcceptFailed": "Reservation acceptance failed",
     "reservationDeclineFailed": "Reservation decline failed",
     "reservationCancelFailed": "Reservation cancellation failed",
     "sellerOnly": "Seller only",
@@ -195,7 +192,6 @@
     "targetNotFound": "Target not found",
     "reportError": "Report error occurred",
     "reportFailed": "Report failed",
-    "weatherError": "Failed to fetch weather information",
     "invalidChatRoomTitle": "Invalid Chat Room",
     "invalidChatRoomDescription": "This chat room does not exist or you do not have access",
     "goToChatList": "Go to Chat List",
@@ -232,8 +228,6 @@
     "sendReservationRequest": "Send Reservation Request",
     "reportSubmittedTitle": "Your report has been sent. Would you like to leave the chatroom?",
     "bestDay": "Best day: {{date}}, precipitation {{percent}}%",
-    "reservationFetchFailed": "Failed to fetch reservation",
-    "reservationSaveFailed": "Failed to save reservation",
     "notSelectedYet": "There is no location selected.",
     "selectLine": "Select route",
     "selectLineFirst": "Please select a route first.",
@@ -250,8 +244,6 @@
     "ratingLabel": "Rating (1~5)",
     "keywordsLabel": "Keywords (comma separated, optional)",
     "transactionCompleteFailed": "Failed to complete transaction",
-    "postStatusUpdateFailed": "Failed to update post status",
-    "postFetchFailed": "Failed to fetch post",
     "completeTransactionButPostUpdateFailed": "Transaction is complete, but failed to update the post status. (Buyer ID required)"
   },
   "mypage": {
@@ -801,18 +793,12 @@
     },
     "bookCondition": {
       "title": "Book Condition",
-      "overallCondition": "📊 Overall Book Condition",
       "noteCondition": "Note Condition",
       "tearCondition": "Tear Condition",
       "waterCondition": "Water Damage",
       "excellent": "Excellent",
       "good": "Good",
-      "fair": "Fair",
-      "description": {
-        "excellent": "Overall condition assessment based on {{rate}}% discount. The book is in good condition.",
-        "good": "Overall condition assessment based on {{rate}}% discount. The book is in fair condition.",
-        "fair": "Overall condition assessment based on {{rate}}% discount. The book has some damage."
-      }
+      "fair": "Fair"
     },
     "seller": {
       "title": "Seller Information",
@@ -886,7 +872,6 @@
     },
     "apply": "Apply",
     "error": {
-      "fetchFailed": "Failed to fetch wanted list",
       "loadFailed": "Failed to load wanted list"
     },
     "loading": "I'm looking for the book you're looking for."
@@ -928,15 +913,13 @@
       "priceInvalid": "Please enter valid price",
       "conditionRequired": "Please select condition",
       "categoryRequired": "Please select category",
-      "contentRequired": "Please enter request content",
-      "inappropriateContent": "Inappropriate content detected"
+      "contentRequired": "Please enter request content"
     },
     "error": {
       "loadDetail": "Failed to load details",
       "loginRequired": "Login required (userId not found)",
       "updateFailed": "An error occurred while updating.",
       "createFailed": "An error occurred while creating.",
-      "requestFailed": "Request failed",
       "userIdPrompt": "userId is missing. Please enter a test userId"
     },
     "success": {

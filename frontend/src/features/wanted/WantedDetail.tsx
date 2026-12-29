@@ -13,8 +13,11 @@ import {
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { useNavigate, useParams } from 'react-router-dom'
+import type { AxiosError } from 'axios'
+import api, { type ApiResponse } from '@/shared/api/client'
 import SidebarMenu, {
   MainContent,
+  PageWrapper,
   type SidebarMenuKey
 } from '@/shared/layout/SidebarMenu'
 import WarningModal from '@/shared/layout/WarningModal'
@@ -86,12 +89,6 @@ interface JwtClaims {
 type WantedDetailMenu = SidebarMenuKey | 'comments' | 'detail'
 
 /* ----------------------------- styled components ----------------------------- */
-const PageWrapper = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  width: 100%;
-`
 const Container = styled.div`
   padding: 28px;
   box-sizing: border-box;
@@ -235,7 +232,7 @@ const Layout = styled.div`
   gap: 18px;
   margin-top: 6px;
   @media (max-width: 980px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 `
 const Card = styled.div`
@@ -401,20 +398,6 @@ function getCurrentUserLocal() {
 }
 
 /* ---------------------------------- helpers ---------------------------------- */
-function getAuthHeader(): Record<string, string> {
-  const token = localStorage.getItem('accessToken') || ''
-  return token ? { Authorization: `Bearer ${token}` } : {}
-}
-
-function getXsrfTokenFromCookie() {
-  const m = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)
-  return m ? m[1] : null
-}
-function xsrfHeader(): Record<string, string> {
-  const v = getXsrfTokenFromCookie()
-  return v ? { 'X-XSRF-TOKEN': v } : {}
-}
-
 // 상태 문자열을 UI 친화적으로 정규화 (상/중/하)
 function normalizeCondition(v: string | null, t: TFunction) {
   const val = (v ?? '').toString().trim()
@@ -542,15 +525,9 @@ export default function WantedDetail() {
     void (async () => {
       setLoading(true)
       try {
-        const res = await fetch(`/api/wanted/${id}`)
-        const ct = res.headers.get('content-type') || ''
-        if (!res.ok) {
-          const msg = ct.includes('application/json')
-            ? (await res.json())?.message
-            : await res.text()
-          throw new Error(msg || `상세 조회 실패 (${res.status})`)
-        }
-        const json = ct.includes('application/json') ? await res.json() : null
+        const json = await api.get<
+          WantedDetailData | ApiResponse<WantedDetailData | null> | null
+        >(`/wanted/${id}`)
         const detail =
           json && typeof json === 'object'
             ? 'success' in json && json.success === false
@@ -588,40 +565,19 @@ export default function WantedDetail() {
     stopWriting()
     setUnsavedChanges(false)
     try {
-      const headers = {
-        ...getAuthHeader(),
-        ...xsrfHeader()
-      }
-      const res = await fetch(`/api/wanted/${id}`, {
-        method: 'DELETE',
-        headers,
-        credentials: 'include'
-      })
-      if (res.status === 204) {
-        setShowDeleteModal(false)
-        void navigate('/wanted')
-        return
-      }
-      let message = `삭제 실패 (${res.status})`
-      const ct = res.headers.get('content-type') || ''
-      if (ct.includes('application/json')) {
-        const d = await res.json().catch(() => null)
-        if (d?.message) message = d.message
-      } else {
-        const t = await res.text().catch(() => '')
-        if (t) message = t
-      }
-      throw new Error(message)
+      await api.delete(`/wanted/${id}`)
+      setShowDeleteModal(false)
+      void navigate('/wanted')
     } catch (err) {
       setShowDeleteModal(false)
-      const msg = String((err as Error | undefined)?.message || '')
-      if (msg.includes('권한') || msg.includes('403')) {
+      const response = (err as AxiosError<ApiResponse>).response
+      if (response?.status === 403) {
         alert('삭제 권한이 없습니다. 본인이 작성한 글만 삭제할 수 있습니다.')
-      } else if (msg.includes('401')) {
+      } else if (response?.status === 401) {
         alert('로그인이 필요합니다. 다시 로그인해 주세요.')
         void navigate('/login')
       } else {
-        alert(msg || '삭제 중 오류가 발생했습니다.')
+        alert(response?.data?.message || '삭제 중 오류가 발생했습니다.')
       }
     }
   }
@@ -643,11 +599,7 @@ export default function WantedDetail() {
         reason: reportReason === '기타' ? 'OTHER' : reasonText,
         ...(reportReason === '기타' ? { detail: reportEtcText.trim() } : {})
       }
-      await fetch('/api/reports', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-        body: JSON.stringify(payload)
-      }).catch(() => null)
+      await api.post('/reports', payload)
     } catch {
       /* ignore */
     }

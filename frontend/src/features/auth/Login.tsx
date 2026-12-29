@@ -174,6 +174,13 @@ const ErrorMessage = styled.div`
   border: 1px solid rgba(239, 68, 68, 0.2);
 `
 
+const LocalLoginContainer = styled.div`
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 2.5rem;
+`
+
 type SocialProvider = 'naver' | 'kakao' | 'google'
 
 function Login() {
@@ -271,6 +278,14 @@ function Login() {
             />
           </SocialButton>
         </SocialButtonContainer>
+
+        {/* 개발 서버에서만 보인다. 백엔드를 local 프로필로 실행해야 동작한다 */}
+        {import.meta.env.DEV && (
+          <LocalLoginContainer>
+            <a href="/api/auth/local-login/seller">판매자로 로그인(개발용)</a>
+            <a href="/api/auth/local-login/buyer">구매자로 로그인(개발용)</a>
+          </LocalLoginContainer>
+        )}
       </LoginContainer>
     </>
   )
