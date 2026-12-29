@@ -11,7 +11,10 @@ import {
   LucideTrash,
   LucideUser
 } from 'lucide-react'
-import SidebarMenu, { MainContent } from '@/shared/layout/SidebarMenu'
+import SidebarMenu, {
+  MainContent,
+  PageWrapper
+} from '@/shared/layout/SidebarMenu'
 import { useNavigate } from 'react-router-dom'
 import QRCode from 'react-qr-code'
 import axios, { type AxiosError } from 'axios'
@@ -59,13 +62,6 @@ type BuyerCandidate = Omit<MyChatRoom, 'salePostId'>
 
 /** 내 판매글 탭. 서버 상태와 이름이 다르다 */
 type MyPostTab = 'all' | 'selling' | 'reserved' | 'sold'
-
-const PageWrapper = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  width: 100%;
-`
 
 const BookstoreContainer = styled.div`
   width: 100%;

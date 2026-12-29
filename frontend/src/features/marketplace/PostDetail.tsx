@@ -84,7 +84,6 @@ interface SalePostDetail extends TradeLocationSource, SellerSource {
   sellerNickname: string
   id?: number
   userId?: number
-  discountRate?: number
   sellerLocation?: string
   sellerRating?: number
   sellerSalesCount?: number
@@ -101,13 +100,10 @@ interface RawOtherBook {
   author?: string
   bookAuthor?: string
   price?: number
-  originalPrice?: number
-  book?: { originalPrice?: number }
   postImageUrls?: string[]
   imageUrls?: string[]
   images?: string[]
   thumbnailUrl?: string | null
-  discountRate?: number
 }
 
 type OtherBook = ReturnType<typeof normalizePostSummary>
@@ -269,35 +265,6 @@ const DiscountRate = styled.div`
   font-size: 1rem;
   color: #e74c3c;
   font-weight: 600;
-`
-
-const OverallConditionSection = styled.div`
-  border: 1px solid #e0e0e0;
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-top: 1rem;
-`
-
-const OverallConditionTitle = styled.h3`
-  font-size: 1.2rem;
-  color: #333;
-  margin: 0;
-  margin-bottom: 0.5rem;
-`
-
-const OverallConditionBadge = styled.div<{ $bgColor: string; $color: string }>`
-  background: ${props => props.$bgColor};
-  border-radius: 8px;
-  padding: 0.5rem 1rem;
-  font-size: 1rem;
-  font-weight: 600;
-  color: ${props => props.$color};
-  margin-bottom: 0.5rem;
-`
-
-const OverallConditionDescription = styled.div`
-  font-size: 0.9rem;
-  color: #666;
 `
 
 const ConditionSection = styled.div`
@@ -748,16 +715,6 @@ const OtherBookPrice = styled.div`
   margin-bottom: 0.5rem;
 `
 
-const OtherBookCondition = styled.div<{ $bgColor: string; $color: string }>`
-  background: ${props => props.$bgColor};
-  color: ${props => props.$color};
-  padding: 0.2rem 0.5rem;
-  border-radius: 4px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  display: inline-block;
-`
-
 // 인증 토큰을 가져오는 헬퍼 함수
 const getAuthHeader = (): Record<string, string> => {
   const token = localStorage.getItem('accessToken')
@@ -812,25 +769,17 @@ const normalizePostSummary = (raw: RawOtherBook) => {
   const title = raw?.bookTitle ?? raw?.title ?? raw?.postTitle ?? ''
   const author = raw?.author ?? raw?.bookAuthor ?? ''
   const price = raw?.price ?? 0
-  const originalPrice = raw?.originalPrice ?? raw?.book?.originalPrice ?? 0
   const postImageUrls =
     raw?.postImageUrls ??
     raw?.imageUrls ??
     raw?.images ??
     (raw?.thumbnailUrl ? [raw.thumbnailUrl] : [])
-  const discountRate =
-    raw?.discountRate ??
-    (originalPrice > 0
-      ? Math.round(((originalPrice - price) / originalPrice) * 100)
-      : 0)
   return {
     id,
     title,
     author,
     price,
-    originalPrice,
-    postImageUrls: postImageUrls || [],
-    discountRate
+    postImageUrls: postImageUrls || []
   }
 }
 
@@ -860,27 +809,6 @@ const PostDetail = () => {
     RESERVED: t('postDetail.statusLabels.reserved'),
     SOLD_OUT: t('postDetail.statusLabels.soldOut')
   })
-
-  const getBookCondition = (discountRate: number) => {
-    // 할인율이 낮을수록 상태가 좋음: ≤30 상, ≤50 중, 그 외 하
-    if (discountRate <= 30)
-      return {
-        text: t('postDetail.bookCondition.excellent'),
-        color: '#28a745',
-        bgColor: '#d4edda'
-      }
-    if (discountRate <= 50)
-      return {
-        text: t('postDetail.bookCondition.good'),
-        color: '#ffc107',
-        bgColor: '#fff3cd'
-      }
-    return {
-      text: t('postDetail.bookCondition.fair'),
-      color: '#dc3545',
-      bgColor: '#f8d7da'
-    }
-  }
 
   const conditionMap: Record<BookCondition, string> = {
     HIGH: t('postDetail.bookCondition.excellent'),
@@ -1217,8 +1145,6 @@ const PostDetail = () => {
     )
   }
 
-  const safeDiscountRate = post.discountRate ?? discountRate
-
   return (
     <>
       <div className="header-spacer" />
@@ -1295,32 +1221,6 @@ const PostDetail = () => {
                 </>
               )}
             </PriceSection>
-
-            <OverallConditionSection>
-              <OverallConditionTitle>
-                {t('postDetail.bookCondition.overallCondition')}
-              </OverallConditionTitle>
-              <OverallConditionBadge
-                $bgColor={getBookCondition(safeDiscountRate).bgColor}
-                $color={getBookCondition(safeDiscountRate).color}>
-                {getBookCondition(safeDiscountRate).text}
-              </OverallConditionBadge>
-              <OverallConditionDescription>
-                {safeDiscountRate <= 30 &&
-                  t('postDetail.bookCondition.description.excellent', {
-                    rate: safeDiscountRate
-                  })}
-                {safeDiscountRate > 30 &&
-                  safeDiscountRate <= 50 &&
-                  t('postDetail.bookCondition.description.good', {
-                    rate: safeDiscountRate
-                  })}
-                {safeDiscountRate > 50 &&
-                  t('postDetail.bookCondition.description.fair', {
-                    rate: safeDiscountRate
-                  })}
-              </OverallConditionDescription>
-            </OverallConditionSection>
 
             <ConditionSection>
               <ConditionTitle>
@@ -1601,74 +1501,64 @@ const PostDetail = () => {
               </LoadingContainer>
             ) : sellerOtherBooks.length > 0 ? (
               <OtherBooksGrid>
-                {sellerOtherBooks.map(book => {
-                  const bookConditionInfo = getBookCondition(
-                    book.discountRate ?? 0
-                  )
-                  return (
-                    <OtherBookCard
-                      key={book.id}
-                      onClick={() => handleOtherBookClick(book.id)}
-                      style={{
-                        borderColor:
-                          book.id === parseInt(id!) ? '#007bff' : '#e0e0e0',
-                        backgroundColor:
-                          book.id === parseInt(id!) ? '#f8f9fa' : 'white'
-                      }}>
-                      {book.id === parseInt(id!) && (
-                        <div
-                          style={{
-                            position: 'absolute',
-                            top: '0.5rem',
-                            right: '0.5rem',
-                            background: '#007bff',
-                            color: 'white',
-                            padding: '0.2rem 0.5rem',
-                            borderRadius: '4px',
-                            fontSize: '0.7rem',
-                            fontWeight: '600',
-                            zIndex: 1
-                          }}>
-                          현재
-                        </div>
-                      )}
-                      <OtherBookImage>
-                        {book.postImageUrls && book.postImageUrls.length > 0 ? (
-                          <img
-                            src={book.postImageUrls[0]}
-                            alt={book.title}
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover',
-                              borderRadius: '6px'
-                            }}
-                          />
-                        ) : (
-                          book.title
-                        )}
-                      </OtherBookImage>
-                      <OtherBookTitle>{book.title}</OtherBookTitle>
+                {sellerOtherBooks.map(book => (
+                  <OtherBookCard
+                    key={book.id}
+                    onClick={() => handleOtherBookClick(book.id)}
+                    style={{
+                      borderColor:
+                        book.id === parseInt(id!) ? '#007bff' : '#e0e0e0',
+                      backgroundColor:
+                        book.id === parseInt(id!) ? '#f8f9fa' : 'white'
+                    }}>
+                    {book.id === parseInt(id!) && (
                       <div
                         style={{
-                          fontSize: '0.8rem',
-                          color: '#666',
-                          marginBottom: '0.5rem'
+                          position: 'absolute',
+                          top: '0.5rem',
+                          right: '0.5rem',
+                          background: '#007bff',
+                          color: 'white',
+                          padding: '0.2rem 0.5rem',
+                          borderRadius: '4px',
+                          fontSize: '0.7rem',
+                          fontWeight: '600',
+                          zIndex: 1
                         }}>
-                        {book.author}
+                        현재
                       </div>
-                      <OtherBookPrice>
-                        {book.price.toLocaleString()}
-                        {t('marketplace.currency')}
-                      </OtherBookPrice>
-                      <OtherBookCondition
-                        $bgColor={bookConditionInfo.bgColor}
-                        $color={bookConditionInfo.color}>
-                        {bookConditionInfo.text}
-                      </OtherBookCondition>
-                    </OtherBookCard>
-                  )
-                })}
+                    )}
+                    <OtherBookImage>
+                      {book.postImageUrls && book.postImageUrls.length > 0 ? (
+                        <img
+                          src={book.postImageUrls[0]}
+                          alt={book.title}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                            borderRadius: '6px'
+                          }}
+                        />
+                      ) : (
+                        book.title
+                      )}
+                    </OtherBookImage>
+                    <OtherBookTitle>{book.title}</OtherBookTitle>
+                    <div
+                      style={{
+                        fontSize: '0.8rem',
+                        color: '#666',
+                        marginBottom: '0.5rem'
+                      }}>
+                      {book.author}
+                    </div>
+                    <OtherBookPrice>
+                      {book.price.toLocaleString()}
+                      {t('marketplace.currency')}
+                    </OtherBookPrice>
+                  </OtherBookCard>
+                ))}
               </OtherBooksGrid>
             ) : (
               <div

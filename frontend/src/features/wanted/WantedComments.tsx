@@ -29,6 +29,7 @@ const EditorRow = styled.div`
 
 const Textarea = styled.textarea`
   flex: 1;
+  min-width: 0;
   min-height: 90px;
   resize: vertical;
   border: 1px solid #e5e7eb;

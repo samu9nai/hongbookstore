@@ -853,18 +853,12 @@
     },
     "bookCondition": {
       "title": "書籍狀態",
-      "overallCondition": "📊 整體書籍狀態",
       "noteCondition": "筆記狀態",
       "tearCondition": "破損程度",
       "waterCondition": "水漬程度",
       "excellent": "上",
       "good": "中",
-      "fair": "下",
-      "description": {
-        "excellent": "基於{{rate}}%折扣的整體狀態評估。書籍狀況良好。",
-        "good": "基於{{rate}}%折扣的整體狀態評估。書籍狀況一般。",
-        "fair": "基於{{rate}}%折扣的整體狀態評估。書籍有部分損傷。"
-      }
+      "fair": "下"
     },
     "seller": {
       "title": "賣家資訊",

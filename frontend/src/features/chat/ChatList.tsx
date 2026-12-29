@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import SidebarMenu, {
   MainContent,
+  PageWrapper,
   type SidebarMenuKey
 } from '@/shared/layout/SidebarMenu'
 import { useNavigate, useLocation } from 'react-router-dom'
@@ -68,13 +69,6 @@ type ReviewError = ModerationError & {
 }
 
 /* ---------------------------- styled components ---------------------------- */
-
-const PageWrapper = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  width: 100%;
-`
 
 const ChatListContainer = styled.div`
   width: 100%;

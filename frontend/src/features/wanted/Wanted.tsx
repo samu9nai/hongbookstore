@@ -4,6 +4,7 @@ import { LucidePlus, LucideSearch } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import SidebarMenu, {
   MainContent,
+  PageWrapper,
   type SidebarMenuKey
 } from '@/shared/layout/SidebarMenu'
 import { useNavigate } from 'react-router-dom'
@@ -112,6 +113,7 @@ const SearchForm = styled.form`
 
 const SearchInput = styled.input`
   flex: 1;
+  min-width: 0;
   padding: 12px 20px;
   border: 1px solid #ddd;
   border-radius: 25px;
@@ -153,13 +155,6 @@ const NoWanted = styled.div`
   text-align: center;
   padding: 60px 20px;
   color: #666;
-`
-
-const PageWrapper = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  width: 100%;
 `
 
 const ClickableCard = styled.div`

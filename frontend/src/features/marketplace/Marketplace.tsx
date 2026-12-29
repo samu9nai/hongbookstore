@@ -3,7 +3,10 @@ import styled, { keyframes } from 'styled-components'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { useNavigate } from 'react-router-dom'
-import SidebarMenu, { MainContent } from '@/shared/layout/SidebarMenu'
+import SidebarMenu, {
+  MainContent,
+  PageWrapper
+} from '@/shared/layout/SidebarMenu'
 import {
   SearchButton as OriginalSearchButton,
   FilterButton as OriginalFilterButton,
@@ -112,6 +115,7 @@ const Controls = styled.div`
 
   @media (max-width: 768px) {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
   }
 `
@@ -126,6 +130,7 @@ const SearchBar = styled.div`
 
   input {
     flex: 1;
+    min-width: 0;
     padding: 1.25rem 1.5rem;
     padding-left: 4rem;
     border: 2px solid var(--border);
@@ -621,13 +626,6 @@ const LoadingGrid = styled.div`
     grid-template-columns: 1fr;
     gap: 1rem;
   }
-`
-
-const PageWrapper = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  width: 100%;
 `
 
 const NoResultsMessage = styled.div`

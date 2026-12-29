@@ -15,6 +15,7 @@ import type { TFunction } from 'i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 import SidebarMenu, {
   MainContent,
+  PageWrapper,
   type SidebarMenuKey
 } from '@/shared/layout/SidebarMenu'
 import WarningModal from '@/shared/layout/WarningModal'
@@ -86,12 +87,6 @@ interface JwtClaims {
 type WantedDetailMenu = SidebarMenuKey | 'comments' | 'detail'
 
 /* ----------------------------- styled components ----------------------------- */
-const PageWrapper = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  width: 100%;
-`
 const Container = styled.div`
   padding: 28px;
   box-sizing: border-box;
@@ -235,7 +230,7 @@ const Layout = styled.div`
   gap: 18px;
   margin-top: 6px;
   @media (max-width: 980px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 `
 const Card = styled.div`
