@@ -87,10 +87,10 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 ### 유해 표현 검사
 
 1. 게시·댓글·채팅·리뷰 저장 전에 `ModerationService.checkOrThrow`가 필드별 정책을 적용한다 (`application.yml`의 `moderation.policy`).
-2. `ToxicFilterClient`가 toxic-filter의 `POST /predict`를 부른다. 제한 시간은 70초다.
+2. `TOXIC_FILTER_BASE_URL`을 설정한 경우에만 `ToxicFilterClient`가 그 서버의 `POST /predict`를 부른다(D-08). 제한 시간은 70초다. 주소가 없으면 검사하지 않고 허용한다.
 3. 호출이 실패하면 **허용**(fail-open)으로 처리한다.
 
-알려진 결함: MOD-01 ~ MOD-05, MOD-07.
+알려진 결함: MOD-01 ~ MOD-05.
 
 ### 알림 (SSE)
 
@@ -112,4 +112,4 @@ Spring Boot 백엔드 (Cloud Run, 최대 인스턴스 1개)
 
 `compose.yaml`이 MySQL과 Redis를 띄우고, `local` 프로필이 `dev` 설정에 로컬 기본값을 더한다. 외부 키와 `.env`가 필요 없다.
 `LocalLoginController`는 이 프로필에서만 테스트 회원의 로그인 API를 만든다(D-11). 토큰은 소셜 로그인과 같은 `OAuth2LoginSuccessHandler`가 넘긴다.
-유해 표현 검사는 끈다. 실행 순서는 [README](../README.md#로컬-실행)에 있다.
+실행 순서는 [README](../README.md#로컬-실행)에 있다.

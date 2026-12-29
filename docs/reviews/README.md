@@ -27,3 +27,4 @@
 | [2026-12-22-gemini-pr106.md](2026-12-22-gemini-pr106.md) | Gemini | PR #106(허용 출처를 `ALLOWED_ORIGINS` 설정으로 제한, SEC-09) | 동의. 병합 차단 결함 및 보완 사항 없음 | 없음 |
 | [2026-12-29-gemini-pr111.md](2026-12-29-gemini-pr111.md) | Gemini | PR #111(refresh 토큰으로 일반 API를 호출할 수 없게 토큰 종류를 구분, SEC-07) | 동의. 병합 차단 결함 없음. P3 보완 1건(로그아웃 API 테스트 공백), 문서 참고 2건(`BE-12`·`MOD-07`), 백로그 선행 관계 의견(`BE-13 → BE-11·BE-12`) | 없음 |
 | [2026-12-29-gemini-pr115.md](2026-12-29-gemini-pr115.md) | Gemini | PR #115(외부 키 없이 로컬에서 전체 서비스 실행하기, OPS-12) | 동의. 병합 차단 결함 없음. P3 보완 1건(`docs/backlog.md`의 `OPS-12` 완료 이동), 참고 2건(`application.yml` 회귀 방어 범위, `compose.yaml` healthcheck 경고) | 없음 |
+| [2026-12-29-gemini-pr119.md](2026-12-29-gemini-pr119.md) | Gemini | PR #119(주소를 설정한 경우에만 유해 표현 검사 실행하기, MOD-07) | 동의. 병합 차단 결함 없음. P3 보완 1건(로컬 `backend/.env` 존재 시 `ToxicFilterOptInTest` 격리) | 없음 |

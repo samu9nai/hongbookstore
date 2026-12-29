@@ -188,9 +188,8 @@ weather:
 ### Toxic Filter ###
 moderation:
   toxic-filter:
-    enabled: true
-    base-url: https://toxic-filter-534256318130.us-west1.run.app
-    # api-key: ${TOXIC_FILTER_API_KEY:}  # toxic-filter 서버에 API_KEY가 설정된 경우
+    base-url: ${TOXIC_FILTER_BASE_URL:} # 주소가 있을 때만 검사한다. 없으면 어디로도 요청하지 않는다(D-08)
+    api-key: ${TOXIC_FILTER_API_KEY:}   # toxic-filter 서버에 API_KEY가 설정된 경우
     # blockLevel: CERTAIN    # NONE | CERTAIN | AMBIGUOUS
   policy:
     salePost:
@@ -293,7 +292,3 @@ management:
   health:
     mail:
       enabled: false # 메일 계정이 없어도 상태 확인이 실패하지 않게 한다
-
-moderation:
-  toxic-filter:
-    enabled: false # 로컬에서 쓴 글을 외부 서버로 보내지 않는다(D-08)

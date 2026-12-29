@@ -9,9 +9,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class ToxicFilterProperties {
     public enum BlockLevel { NONE, CERTAIN, AMBIGUOUS }
 
-    private boolean enabled = false;
-    private String baseUrl = "https://toxic-filter-534256318130.us-west1.run.app";
+    private String baseUrl;
     private String apiKey;
     private BlockLevel blockLevel = BlockLevel.CERTAIN;
+
+    // 검사 서버 주소를 설정한 경우에만 검사한다(D-08)
+    public boolean isEnabled() {
+        return baseUrl != null && !baseUrl.isBlank();
+    }
 }
 

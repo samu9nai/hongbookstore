@@ -63,8 +63,7 @@ weather:
 
 moderation:
   toxic-filter:
-    enabled: false
-    base-url: http://localhost
+    base-url: ""
 
 app:
   frontend-base-url: http://localhost:3000
